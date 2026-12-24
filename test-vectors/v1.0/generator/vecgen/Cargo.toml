@@ -1,0 +1,21 @@
+[package]
+name = "erebusid-vecgen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Committed generator for test-vectors/v1.0/transcripts.json (and the
+# nullifier cross-check table in spec/nullifier.md). Depends on the
+# reference implementation by relative path; nothing is hand-written —
+# every value printed is computed by `erebusid-core` itself.
+
+[dependencies]
+erebusid-core = { path = "../../../../reference-impl/erebusid-core" }
+hex = "0.4"
+sha3 = "0.10"
+
+[[bin]]
+name = "vecgen"
+path = "src/main.rs"
+
+[workspace]

@@ -1,0 +1,9 @@
+# Pinned toolchain for reproducible builds (§10.4, §11.4).
+# MSRV (minimum supported Rust version) is declared in the workspace
+# Cargo.toml (`rust-version = "1.75"`); the pin below is the toolchain the
+# release artifacts are built with — reproducibility is against this exact
+# compiler, not against the MSRV floor.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

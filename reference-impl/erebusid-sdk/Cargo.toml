@@ -1,0 +1,30 @@
+[package]
+name = "erebusid-sdk"
+version = "1.0.0"
+edition = "2021"
+description = "WebAssembly SDK for the ErebusID self-sovereign identity protocol (v1.0) — npm install erebusid; three lines to integrate into any site (§11.1)."
+license = "Apache-2.0"
+repository = "github.com/erebusid/erebusid"
+rust-version = "1.75"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+tsify = "0.4"
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+sha3 = { workspace = true }
+hkdf = { workspace = true }
+ed25519-dalek = { workspace = true }
+blstrs = { workspace = true }
+ff = { workspace = true }
+serde-wasm-bindgen = "0.6"
+erebusid-core = { path = "../erebusid-core" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# wasm-bindgen needs the js feature of getrandom for CSPRNG access in the
+# browser (Seeded CSPRNGs are NEVER used — keys come from crypto.getRandomValues).
+getrandom = { version = "0.2", features = ["js"] }

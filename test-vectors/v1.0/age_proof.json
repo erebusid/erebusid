@@ -1,0 +1,45 @@
+{
+  "version": "1.0",
+  "circuit": "age_proof.circom (\u00a75.1)",
+  "seconds_per_year": 31536000,
+  "constraint": "current_epoch - birthdate >= threshold_years * 31536000 (in-circuit, no overflow)",
+  "cases": [
+    {
+      "name": "exactly_18",
+      "birthdate": 1000000000,
+      "current_epoch": 1567648000,
+      "threshold_years": 18,
+      "note": "current - birthdate == 18y exactly: boundary is inclusive (>= in-circuit)",
+      "expected_in_circuit_outcome": "eligible",
+      "age_seconds": 567648000
+    },
+    {
+      "name": "18y_minus_1s",
+      "birthdate": 1000000000,
+      "current_epoch": 1567647999,
+      "threshold_years": 18,
+      "note": "one second short of 18y: must fail",
+      "expected_in_circuit_outcome": "not_eligible",
+      "age_seconds": 567647999
+    },
+    {
+      "name": "35_years",
+      "birthdate": 300000000,
+      "current_epoch": 1403760000,
+      "threshold_years": 18,
+      "note": "35 years old: comfortably eligible",
+      "expected_in_circuit_outcome": "eligible",
+      "age_seconds": 1103760000
+    },
+    {
+      "name": "17_years",
+      "birthdate": 800000000,
+      "current_epoch": 1336112000,
+      "threshold_years": 18,
+      "note": "17 years old: below threshold",
+      "expected_in_circuit_outcome": "not_eligible",
+      "age_seconds": 536112000
+    }
+  ],
+  "references": "Whitepaper \u00a75.1, Appendix A.6"
+}

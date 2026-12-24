@@ -1,0 +1,16 @@
+# Rust build artifacts
+reference-impl/target/
+**/*.rs.bk
+
+# wasm-pack build output (regenerate with: wasm-pack build --target web)
+reference-impl/pkg/
+
+# Node
+node_modules/
+package-lock.json
+
+# Editor / OS noise
+.DS_Store
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "label": "erebusid:test-vector:v1.0:rotation-transcript",
+  "what_this_is": "Appendix B.3 rotation transcript between the published master key (keys.json) and registry identity 1 (nullifiers.json, identities[0]; sk_i = SHA3-256(b\"erebusid:test-vector:v1.0:identity-1\")), at the fixed timestamp ts = 1800000000. This is the exact computation of golden_vectors.rs::golden_rotation_transcript_b3.",
+  "generator": "test-vectors/v1.0/generator/vecgen — a cargo project that calls erebusid_core::rotation::sign_transcript directly; every value below is computed, none is hand-written.",
+  "derivation": "sigma_old = Sign_sk_old(pk_new || ts_be64 || b\"erebus:rotate\"); sigma_new = Sign_sk_new(pk_old || ts_be64 || b\"erebus:rotate\") — byte-exact per spec/identity.md section 2.",
+  "transcript": {
+    "pkOld": "8af9714b804f07a27fa740112215c0736a061e1248ca7163e9b97a1dbf3be35c",
+    "pkNew": "2a8c3e54fb168e463987b4c55b86339d7f4f863477ffb6483c39266671b87ced",
+    "sigmaOld": "d1b1b960563359005cdb69c2ee1054163a919952566c95c86c8ffa2269e99ff4deb34fdc313eb4394e7af21da2980eafe54de3f1850dd2ecce05df6bed174405",
+    "sigmaNew": "2055c116f657f80921d05b767b8eca8c389481f699c5b9f5168c8bc5361c9b75cc02c720da6b506db8f757b90f88baa7e74375f87d7f9389ab8b7e3e909dd705",
+    "ts": 1800000000,
+    "reblindingProof": ""
+  },
+  "expected_verification": {
+    "sigmaOldVerifies": true,
+    "sigmaNewVerifies": true,
+    "fullAcceptance": "CircuitUnavailable — the ZK re-blinding proof (old→new commitment carry-over, §4.4 step 4) cannot be produced or checked until the Groth16 trusted-setup ceremony has run; the reference implementation fails closed and never fakes a pass (§10.4).",
+    "revokedPkOld": "verify_transcript returns Ok(false) — a rotation whose old key is in the revocation accumulator fails closed"
+  },
+  "reblindingProofNote": "Empty by design (Appendix A.0 deviation 3): no Groth16 parameters exist yet. The signatures above are complete and verifiable with Ed25519 alone; the fourth acceptance condition of Appendix B.3 remains an honest integration point."
+}

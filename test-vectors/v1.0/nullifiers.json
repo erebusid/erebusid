@@ -1,0 +1,58 @@
+{
+  "version": "1.0",
+  "derivation": "context_key = HKDF-SHA3-256(ikm=sk_master, salt=b\"erebus:key\", info=ctx, L=32); nullifier = SHA3-256(context_key || b\"erebus:nullifier\" || ctx)",
+  "context_keys": [
+    {
+      "ctx": "erebus:voting:2027-fr",
+      "sk_ctx": "54e37e4378b93fca431dba00d853f75ba82bf79bba7b90728cb390afd3809251",
+      "nullifier": "13994fd5f1e23e1a7ee0e039fbd3b033aa9e8486d6b2b05f14348fe9021220b3"
+    },
+    {
+      "ctx": "erebus:social:general",
+      "sk_ctx": "9f7729c12264421155aa61140b754b934b5f6edaaa0a4d0049adee9d44077bdb",
+      "nullifier": "92f7bdc41a3c9a1efa610ea72058c1a566f0febf5cfa2e712a372fd069879aec"
+    },
+    {
+      "ctx": "erebus:kyc-light:bank-eu",
+      "sk_ctx": "9f9827ce7f25a761b9f70a72d2cca3d5f767a5d437d92f36bb9267d559212417",
+      "nullifier": "e7e5ee7a429d3964df329d19a8d45070e1b0e0ba46538ae4fcbe9108150c7d2a"
+    },
+    {
+      "ctx": "erebus:audit:liveness-2026",
+      "sk_ctx": "5196a351e81bc8e44c4203062a360240893416b53961ed7190f776aabe44606e",
+      "nullifier": "74127e155e7525771221497bc1e41773f5ff57bfd556cffdef263f394836f7a6"
+    }
+  ],
+  "registry": {
+    "context": "erebus:voting:2027-fr",
+    "identity_sk_derivation": "sk_i = SHA3-256(b\"erebusid:test-vector:v1.0:identity-<i>\")",
+    "identities": [
+      {
+        "id": "identity_1",
+        "sk": "e7679c9b0ff63f1dc9a84e84402f91fdbcd226fcd18a285168f95e3a6c7314cc",
+        "nullifier": "9632349071d1d2a06b5d19c21d9a8c73ac19871139c18fce90c769c3157fa9ae"
+      },
+      {
+        "id": "identity_2",
+        "sk": "5361fb421402963174480325bf9684f7c6a00347f64cb934d675f0002be13011",
+        "nullifier": "0ebf02ee37022595efe4a631b7fc5d01086337e191fdd7fb20d5a34be2cd98e3"
+      },
+      {
+        "id": "identity_3",
+        "sk": "9fac4f27209c3096b1bf6a0f7d7c5290b556cbc76535d621ff383bff95275570",
+        "nullifier": "b614d0499bdc4e3650399d09b73ff68b0176851a80e092aa02735cfe43a22ae2"
+      },
+      {
+        "id": "identity_4",
+        "sk": "69fbe5399b29ab6ae773ff0f2967726f709c3347ffb850530ca587b5225ef8f1",
+        "nullifier": "1df2361ef37fb67585971d21ce1365b8591e7162173d9279c2652610d1ec28b4"
+      },
+      {
+        "id": "identity_5",
+        "sk": "51a1a386d3fc25db6df4b4d8fe1271a1407c2980a06d6dfda852ce2eae2a3a91",
+        "nullifier": "bd004e1202bd1f4da1bac7f1e6ce115c492ae04b4c125581956171eacd3ec73c"
+      }
+    ]
+  },
+  "references": "Whitepaper \u00a73.3, Appendix B.1, Appendix A.2/A.3"
+}

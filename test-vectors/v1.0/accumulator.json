@@ -1,0 +1,72 @@
+{
+  "version": "1.0",
+  "context": "erebus:voting:2027-fr",
+  "tree": "SHA3-256 Merkle accumulator; parent = SHA3-256(left || right); odd last node duplicated; single-leaf root is the leaf hash itself",
+  "leaf_encoding": "raw-32-bytes",
+  "leaf_encoding_note": "leaf = SHA3-256(b\"leaf:\" || element) where element is the nullifier's RAW 32 bytes. The contract's prose suggests the hex-UTF-8 string; both candidate encodings were tried and only the raw-32-byte encoding reproduces all five published roots (contract fallback clause).",
+  "elements": [
+    "9632349071d1d2a06b5d19c21d9a8c73ac19871139c18fce90c769c3157fa9ae",
+    "0ebf02ee37022595efe4a631b7fc5d01086337e191fdd7fb20d5a34be2cd98e3",
+    "b614d0499bdc4e3650399d09b73ff68b0176851a80e092aa02735cfe43a22ae2",
+    "1df2361ef37fb67585971d21ce1365b8591e7162173d9279c2652610d1ec28b4"
+  ],
+  "leaves": [
+    "69309ff13d627b89e8ae449e6379d6e1447b6f5e7a72156250d43a6fc652ba70",
+    "e76149029d02746d56c35d55eddd9815406901f2f491f14ad12bb1e0126ab83e",
+    "9d4abd4a6a790bb7b0a057b0e09c5a9d11a089b0a361fd5951144270f0179bdf",
+    "bb09736d2d2c4e4ecf791535115e23ef9e57d7c9e7ad81699fb330ee9531d36f"
+  ],
+  "leaf_derivation": "leaf = SHA3-256(b\"leaf:\" || nullifier_raw_32_bytes)",
+  "empty_root": "f7872b9e3356d4a9edd7cd36ebd46e9c14d82198ee3a1fc101ba08d428c7b00f",
+  "empty_root_derivation": "SHA3-256(b\"erebusid:empty-root\")",
+  "roots": {
+    "after_add_1": "69309ff13d627b89e8ae449e6379d6e1447b6f5e7a72156250d43a6fc652ba70",
+    "after_add_2": "d6fc009b898d4b6e00928ab4a0abd71076c3320745e5788a2e294df3a271e0bf",
+    "after_add_3": "e7304c1689e680f7f5f0cde7a099e00c19979266aeb72a6981a67c4a948a88f3",
+    "after_add_4": "f9c2bd1bef49e7722ebc5e1eeb477a0cc1d416b553b0a0edb91f39210e0671f2",
+    "final_after_remove_identity_2": "35960567d787814061547797c3c11acd84e9a8a74789dd205b71ea732cb2425d"
+  },
+  "remove": "identity_2 (tombstone semantics: the removed leaf cannot be re-added; the final root is the 3-leaf tree over identity_1, identity_3, identity_4)",
+  "proofs": {
+    "identity_1_membership_at_after_add_4": {
+      "index": 0,
+      "siblings": [
+        {
+          "hash": "e76149029d02746d56c35d55eddd9815406901f2f491f14ad12bb1e0126ab83e",
+          "is_left": false
+        },
+        {
+          "hash": "42aa719aec16171e7c22fbd7e4ed99378e653e46b86ed0cae96bcfbd1a71c327",
+          "is_left": false
+        }
+      ],
+      "verifies": true
+    },
+    "identity_2_membership_at_after_add_4": {
+      "index": 1,
+      "siblings": [
+        {
+          "hash": "69309ff13d627b89e8ae449e6379d6e1447b6f5e7a72156250d43a6fc652ba70",
+          "is_left": true
+        },
+        {
+          "hash": "42aa719aec16171e7c22fbd7e4ed99378e653e46b86ed0cae96bcfbd1a71c327",
+          "is_left": false
+        }
+      ],
+      "note": "valid against after_add_4; MUST FAIL against the final root after revocation",
+      "verifies_at_final_root": false
+    },
+    "identity_5_non_membership_at_final": {
+      "root": "35960567d787814061547797c3c11acd84e9a8a74789dd205b71ea732cb2425d",
+      "leaf_hashes": [
+        "69309ff13d627b89e8ae449e6379d6e1447b6f5e7a72156250d43a6fc652ba70",
+        "9d4abd4a6a790bb7b0a057b0e09c5a9d11a089b0a361fd5951144270f0179bdf",
+        "bb09736d2d2c4e4ecf791535115e23ef9e57d7c9e7ad81699fb330ee9531d36f"
+      ],
+      "note": "the final tree's leaf hashes; identity_5's nullifier is not among them",
+      "verifies": true
+    }
+  },
+  "references": "Whitepaper \u00a73.5, Appendix A.5"
+}

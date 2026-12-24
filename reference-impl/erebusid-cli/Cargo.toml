@@ -1,0 +1,37 @@
+[package]
+name = "erebusid-cli"
+version = "1.0.0"
+edition = "2021"
+description = "CLI for the ErebusID self-sovereign identity protocol (v1.0) — no telemetry, no analytics, no update checks, ever."
+license = "Apache-2.0"
+repository = "github.com/erebusid/erebusid"
+rust-version = "1.75"
+
+[dependencies]
+# Argument parsing. NOTE: `serde`, `serde_json` and `hex` are ALL direct
+# dependencies below — the previous build failed with unresolved `serde`
+# imports because they were missing here. Do not remove any of the three.
+clap = { version = "4.4", features = ["derive"] }
+erebusid-core = { path = "../erebusid-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time"] }
+# Networking subcommands live behind the default-off `net` feature so the
+# pure-cryptographic client builds without a libp2p stack (§11.2).
+erebusid-net = { path = "../erebusid-net", optional = true }
+rand_core = { workspace = true }
+zeroize = { workspace = true }
+
+[features]
+default = []
+net = ["dep:erebusid-net"]
+# §11.1 — hardware-wallet protocol encoders (Ledger APDU / Trezor Bridge
+# skeleton). Passthrough of the core feature; no device driver is bundled.
+hw = ["erebusid-core/hw"]
+# §3.2/§10.3 — ML-KEM-768 hybrid envelope (passthrough of the core feature).
+ml-kem = ["erebusid-core/ml-kem"]
+
+[[bin]]
+name = "erebusid-cli"
+path = "src/main.rs"

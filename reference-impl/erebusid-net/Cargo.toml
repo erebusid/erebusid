@@ -1,0 +1,42 @@
+[package]
+name = "erebusid-net"
+version = "1.0.0"
+edition = "2021"
+description = "Networking layer of the ErebusID reference implementation — DHT, gossip, nullifier registries, transports (§7)."
+license = "Apache-2.0"
+repository = "github.com/erebusid/erebusid"
+rust-version = "1.75"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+# libp2p 0.53 — API notes pre-fixed (see README "libp2p 0.53 patterns"):
+#   * `libp2p::identity::Keypair` (the `libp2p::Keypair` re-export is not used)
+#   * `libp2p::StreamProtocol` for all stream protocol names
+#   * `kad::Record { key, value, publisher: None, expires: None }` +
+#     `kad().put_record(rec, Quorum::One)` (MemoryStore has no `.put`)
+#   * `gossipsub::Config::default()` (no `ConfigBuilder::new`)
+#   * `dial`/`listen_on` return plain Results — never `.await`ed
+libp2p = { version = "0.53", features = [
+    "kad",
+    "gossipsub",
+    "identify",
+    "tcp",
+    "tokio",
+    "macros",
+    "dns",
+    "noise",
+    "yamux",
+] }
+erebusid-core = { path = "../erebusid-core" }
+sha3 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+default = []
+# Pluggable obfs4-style transport skeleton (§7.4). The feature only wires an
+# honest integration point — no fake crypto is compiled in either way.
+obfs4-transport = []

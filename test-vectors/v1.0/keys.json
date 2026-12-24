@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "label": "erebusid:test-vector:v1.0:master-key",
+  "sk_master": "ed6fa4dcfe787a244fb568a86214be72a1bb966b7ca90b8fccb63b5eeb24c634",
+  "pk_master": "8af9714b804f07a27fa740112215c0736a061e1248ca7163e9b97a1dbf3be35c",
+  "pk_scheme": "Ed25519 (RFC 8032), pk = encode([s]B) from the 32-byte seed",
+  "signature_test": {
+    "message": "erebus:test-vector:v1.0",
+    "sigma": "784709b470efe65b67a908b0920ffba7a97ab90e2e52fff84f684eae4f823df3461e3c5bfb2077f103801e0138f69c0b89525c95f29cf1a5a7c64155f38daa0a",
+    "verify": true,
+    "note": "tampering with the message must fail verification"
+  },
+  "references": "Whitepaper \u00a73.6, Appendix A.1/A.2"
+}

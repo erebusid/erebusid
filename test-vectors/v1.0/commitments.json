@@ -1,0 +1,59 @@
+{
+  "version": "1.0",
+  "group": "G1 of BLS12-381, C = g^m \u00b7 h^r (Pedersen, \u00a73.4)",
+  "field": {
+    "p": "0x1a0111ea397fe69a4b1ba7b6434bacd764774b84f38512bf6730d2a0f6b0f6241eabfffeb153ffffb9feffffffffaaab",
+    "group_order_r": "0x73eda753299d7d483339d80809a1d80553bda402fffe5bfeffffffff00000001"
+  },
+  "g1_generator_uncompressed_hex": "17f1d3a73197d7942695638c4fa9ac0fc3688c4f9774b905a14e3a3f171bac586c55e83ff97a1aeffb3af00adb22c6bb08b3f481e3aaa0f1a09e30ed741d8ae4fcf5e095d5d00af600db18cb2c04b3edd03cc744a2888ae40caa232946c5e7e1",
+  "h_generator_uncompressed_hex": "0024c7b63d5a20751c6e50cd03e6edc0d79a6e0281712a1c0348bbc525a0155046245f6faedced874ec8bffb6c6e717410077846e82e61c89890d5ddcb706d0978dc8f5d6ff17755642f3e3880be4f31b0bee665841b09322f8bdd2dd871f122",
+  "h_derivation": "h = G1 * (SHA3-256(b\"erebusid:test-vector:v1.0:h-generator\") mod r)",
+  "serialization": "uncompressed x(48B) \u2016 y(48B), big-endian, lower-case hex; no flag bits",
+  "vectors": [
+    {
+      "name": "commitment_1",
+      "m": 25,
+      "r_hex": "0x7322edd04b396827ad047fe7c95978de3ac8f2fe502efae271adc38819d0de5",
+      "commitment_uncompressed_hex": "0fa40a121fc61705b73c4fba3b93e94e2ff5a4556fc6cb6b923ad4529166d521846d6784837f1b0d7373f2016c315fca169b5b41cfe6d71a46ad32205220ff10c8904eb9a4d32399cc7bdb334b86331f4f7ee88ec06c326707b16957ea4fe007",
+      "on_curve": true,
+      "derivation": {
+        "m_choice": "m = 25 (documented deterministic choice)",
+        "r_choice": "r = SHA3-256(b\"erebusid:test-vector:v1.0:r-1\") mod r"
+      }
+    },
+    {
+      "name": "commitment_2",
+      "m": 42,
+      "r_hex": "0x60692377ad737d42c6ccf1fecdfd6c286261e43243008d227f93d86677b65075",
+      "commitment_uncompressed_hex": "0e8deb80f32bc233c5789dfdc7dd05d85d7069543d66121304a47b5859d6de3e1708d93d6e459d5a678fe4acd0c89ba015a27962e10cb4ebb48556d9b5f1ded27f974abca1cf053e7fa88a1f16f4b43b23c9e752e601dc84f2bcd80f8169409b",
+      "on_curve": true,
+      "derivation": {
+        "m_choice": "m = 42 (documented deterministic choice)",
+        "r_choice": "r = SHA3-256(b\"erebusid:test-vector:v1.0:r-2\") mod r"
+      }
+    },
+    {
+      "name": "commitment_3",
+      "m": 7,
+      "r_hex": "0x6b2ac20bb66e67b74008099b3f562c82f5f3472cc40a385aca8bdeca99f9492d",
+      "commitment_uncompressed_hex": "1767f3ba16f3d6803e78496128d20e2fd48052c8381ce339d8a13274741bcf2513ac46acfe22a99819b128696f4e23740815a906f24f4917e7f9950739f959b775633b8249d188d6b45d2fa348d3563a92e717acd27529ff0572baa688d61ab5",
+      "on_curve": true,
+      "derivation": {
+        "m_choice": "m = 7 (documented deterministic choice)",
+        "r_choice": "r = SHA3-256(b\"erebusid:test-vector:v1.0:r-3\") mod r"
+      }
+    }
+  ],
+  "sanity": {
+    "on_curve": true,
+    "binding_ok": true,
+    "hiding_ok": true,
+    "binding_note": "Com(m; r) verifies only for the committed (m, r); distinct (m, r) give distinct C",
+    "hiding_note": "r is a 255-bit scalar; C is uniformly distributed over G1 for uniform r",
+    "additivity_check": {
+      "statement": "Com(2;r) + Com(3;r) == Com(5; 2r)  (NOT Com(5; r))",
+      "verified": true
+    }
+  },
+  "references": "Whitepaper \u00a73.4, Appendix A.4"
+}

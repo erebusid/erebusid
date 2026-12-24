@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "generator": "test-vectors/v1.0/generator/gen_test_vectors.py",
+  "files": {
+    "keys.json": "0a4c5f572122be97b41e27314a653e1f7e97befcc11fd7c10e3c96b29fd872fc",
+    "nullifiers.json": "16c92e68c43eee890560985441a1584d7d52057a02025d2c3bd785ef06f71b59",
+    "commitments.json": "4f97771bc0a0c0469c266fa7aef08a45c9bc4f91dfeabe1027195dae90a84228",
+    "age_proof.json": "1eb43396397b9f9a0d96b8f92ad48775a8ccda2c525964e42efb4615bd5da3c5",
+    "accumulator.json": "59ae9133d9d79b90b39b8b6494cd8c084a2a4856d1387c33032fda968c8b2daa",
+    "transcripts.json": "241593d31b959db03603903af9048a1a0ac073a970969bb75edb28da853455b5"
+  },
+  "deviations": [
+    "SHA3-256 stands in for Poseidon (\u00a73.2) everywhere outside the ZK circuits; the Poseidon over the BLS12-381 scalar field is defined by the circom circuits, not by this generator.",
+    "Groth16 trusted-setup ceremony transcripts are pending (\u00a79.5); no .proof/.vk transcript files are published in v1.0. The re-blinding check of Appendix B.3 therefore returns CircuitUnavailable in the reference implementation.",
+    "Accumulator leaf encoding: the published roots are reproduced by leaf = SHA3-256(b\"leaf:\" || raw_32_byte_nullifier), not by the hex-UTF-8 string variant suggested in the contract prose (both were tried; see accumulator.json:leaf_encoding_note)."
+  ]
+}

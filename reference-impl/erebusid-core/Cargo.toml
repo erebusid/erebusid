@@ -1,0 +1,74 @@
+[package]
+name = "erebusid-core"
+version = "1.0.0"
+edition = "2021"
+description = "Reference implementation of the ErebusID self-sovereign identity protocol (v1.0)"
+license = "Apache-2.0"
+repository = "github.com/erebusid/erebusid"
+rust-version = "1.75"
+
+[dependencies]
+sha3 = { workspace = true }
+hkdf = { workspace = true }
+ed25519-dalek = { workspace = true }
+blstrs = { workspace = true }
+ff = { workspace = true }
+group = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
+zeroize = { workspace = true }
+rand_core = { workspace = true }
+
+pqc_kyber = { version = "0.7", optional = true, features = ["std"] }
+
+# §10.3 — the published ML-DSA-65 (FIPS 204) implementation (RustCrypto).
+# Off by default; the `v2-pq` feature activates it together with `ml-kem`
+# (the v2 master envelope still encapsulates with ML-KEM-768 — what changes
+# in v2 is the binding leg: ML-DSA-65 replaces the classical Ed25519 one).
+ml-dsa = { version = "0.1", optional = true, default-features = false, features = ["alloc", "zeroize"] }
+
+# §10.3 — the published SLH-DSA (FIPS 205) implementation (RustCrypto, same
+# family as `ml-dsa`). Off by default; the `v3-pq` feature activates it.
+# Parameter set used by the reference implementation: SLH-DSA-SHA2-128s
+# (`slh_dsa::Sha2_128s`) — see `v3.rs` for the documented choice. Default
+# features kept (the crate's `alloc` code requires its bundled
+# `pkcs8/alloc`); `zeroize` added so key material is zeroized on drop.
+slh-dsa = { version = "0.2", optional = true, features = ["zeroize"] }
+
+# RNG-interface bridge ONLY (no cryptographic surface of its own): the
+# published `slh-dsa` 0.2 speaks the `rand_core` 0.10 `TryRng`/`CryptoRng`
+# interface while the workspace standardizes on `rand_core` 0.6. `v3.rs`
+# bridges the two with a 3-method adapter so the public v3 API keeps the
+# same `rand_core::RngCore + CryptoRng` signature as the v2 module.
+rand_core_010 = { package = "rand_core", version = "0.10", optional = true, default-features = false }
+
+[features]
+default = []
+# Post-quantum hybrid envelope (ML-KEM-768 KEX-combiner, §3.2 / §10.3).
+# Off by default: without it, `keys::hybrid_envelope` returns
+# `ErebusIdError::PqEnvelopeUnavailable` instead of inventing PQ math.
+ml-kem = ["dep:pqc_kyber"]
+# §10.3 v2 era (CRQC credible): ML-DSA-65 signatures + the PQ-only master
+# envelope (ML-KEM-768 encapsulation with an ML-DSA-65 binding leg instead
+# of the classical Ed25519 one). Implies `ml-kem` — the KEM layer is
+# unchanged; only the combiner's classical leg is replaced.
+v2-pq = ["dep:ml-dsa", "ml-kem"]
+# §10.3 v3 era (PQ-only suite): ML-DSA-65 (carried from v2) + SLH-DSA-128s
+# (FIPS 205, stateless hash-based — the conservative leg) + the §10.4
+# frozen-circuit registry. Implies `v2-pq` — the PQ-only suite builds on the
+# v2 signature/key material.
+v3-pq = ["dep:slh-dsa", "dep:rand_core_010", "v2-pq"]
+# Hardware-wallet protocol encoders + device I/O injection points (§11.1):
+# Ledger APDU framing, Trezor Bridge skeleton. Off by default; no device
+# driver is bundled — the platform host provides the transport.
+hw = []
+
+# §3.2/§10.3 — the published ML-KEM-768 implementation (`pqc_kyber` 0.2 =
+# Kyber768, the FIPS 203 pre-standard naming). Kept out of the wasm32 SDK
+# build (§11.1); the `ml-kem` feature activates it.
+#
+# §10.3 v2 — the published ML-DSA-65 implementation (`ml-dsa` 0.1, FIPS
+# 204) is likewise kept out of the wasm32 SDK build; the `v2-pq` feature
+# activates it.
