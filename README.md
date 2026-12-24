@@ -17,6 +17,23 @@ The first 100 to solve the puzzle in the whitepaper become the Genesis Guardians
 Kaito Hoshikawa is not available for interviews.
 The protocol belongs to those who verify it.
 
+> Sovereign Identity through Primordial Darkness.
+> A protocol for self-sovereign identity via zero-knowledge proofs and a
+> decentralized web-of-trust. Identity is not stored but proven:
+> no database, no registry, no king.
+
+Current identity architectures concentrate risk in centralized databases,
+creating single points of failure for surveillance and breach. Every leak —
+Equifax, Aadhaar, the endless conveyor of platform compromises — is not an
+accident but the inevitable product of a design that stores what it should
+never possess. ErebusID proposes a protocol where identity is not stored but
+proven. Using zero-knowledge proofs, commitment schemes, and a decentralized
+web-of-trust rooted in cryptographic darkness, ErebusID enables proofs of
+personhood, age, uniqueness, and non-revocation without revealing underlying
+personal data or requiring trusted servers. Identity exists only in the void
+between proofs. No database. No registry. No king. *(Abstract, whitepaper
+v1.0)*
+
 This repository is the reference implementation of the ErebusID protocol,
 accompanying the specification in [`whitepaper/erebusid-v1.0.pdf`](whitepaper/erebusid-v1.0.pdf).
 
