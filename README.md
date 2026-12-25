@@ -1,5 +1,22 @@
 # EREBUSID
 
+**Sovereign Identity through Primordial Darkness**
+
+Prove you are human. Prove you are unique. Prove you are of legal age.
+Without revealing your name, your birthdate, your nationality, or anything else.
+
+No database. No registry. No token. No king.
+
+- [Whitepaper](whitepaper/erebusid-v1.0.pdf) — signed, with published test vectors
+- [Circuits](circuits/) — circom, Groth16/BLS12-381
+- [Reference implementation](reference-impl/) — Rust
+- [Spec](spec/) — protocol specification
+
+The first 100 to solve the puzzle in the whitepaper become the Genesis Guardians.
+
+Kaito Hoshikawa is not available for interviews.
+The protocol belongs to those who verify it.
+
 > Sovereign Identity through Primordial Darkness.
 > A protocol for self-sovereign identity via zero-knowledge proofs and a
 > decentralized web-of-trust. Identity is not stored but proven:
