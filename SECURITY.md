@@ -10,19 +10,20 @@ Report vulnerabilities **privately, by PGP-encrypted email, to**:
 kaito@erebusid.dpdns.org
 ```
 
-PGP fingerprint (published in the whitepaper preface — mirrored here):
+PGP fingerprint (whitepaper preface — not yet generated):
 
 ```
-0x3B5018BC496752C5FF4E7E9337A1D505DBA07378
+0xXXXXXXXXXXXXXXXX
 ```
 
-Primary key: Ed25519 (`[SC]`), created 2026-12-22; encryption subkey:
-Curve25519 (`[E]`), `0x10E19D8DB6269A4177E5C2BDD9EF90751B8A8E51`.
-**Treat every key whose fingerprint does not match exactly as an
-impostor**: fetch the fingerprint from this file, the whitepaper PDF, and
-the signed release manifest, and require all three to agree before sending
-key material. Encrypt to the subkey; sign your report with your own key so
-the acknowledgement can be verified.
+This placeholder is copied verbatim from the whitepaper preface
+("0xXXXXXXXXXXXXXXXX *(fingerprint to be generated)*"). Until the
+fingerprint is published there, **treat every key claiming to be the
+project key as unverified**: fetch the fingerprint from this file, the
+whitepaper PDF, and the signed release manifest, and require all three to
+agree before sending key material. Reports to the address above without a
+published fingerprint are accepted at the sender's own risk — send a
+short, non-sensitive summary first and ask for the key to be confirmed.
 
 Do **not** open a public issue, post to a forum, or discuss a suspected
 vulnerability in public before a fix is available and coordinated. Public

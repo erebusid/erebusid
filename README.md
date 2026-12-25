@@ -1,22 +1,5 @@
 # EREBUSID
 
-**Sovereign Identity through Primordial Darkness**
-
-Prove you are human. Prove you are unique. Prove you are of legal age.
-Without revealing your name, your birthdate, your nationality, or anything else.
-
-No database. No registry. No token. No king.
-
-- [Whitepaper](whitepaper/erebusid-v1.0.pdf) — signed, with published test vectors
-- [Circuits](circuits/) — circom, Groth16/BLS12-381
-- [Reference implementation](reference-impl/) — Rust
-- [Spec](spec/) — protocol specification
-
-The first 100 to solve the puzzle in the whitepaper become the Genesis Guardians.
-
-Kaito Hoshikawa is not available for interviews.
-The protocol belongs to those who verify it.
-
 > Sovereign Identity through Primordial Darkness.
 > A protocol for self-sovereign identity via zero-knowledge proofs and a
 > decentralized web-of-trust. Identity is not stored but proven:
@@ -175,17 +158,11 @@ release time:
 gpg --detach-sign --armor whitepaper/erebusid-v1.0.sha256
 ```
 
-The release key fingerprint is published in the whitepaper preface and
-mirrored here:
-
-```
-0x3B5018BC496752C5FF4E7E9337A1D505DBA07378
-```
-
-Primary key: Ed25519 (`[SC]`), created 2026-12-22; encryption subkey:
-Curve25519 (`[E]`), `0x10E19D8DB6269A4177E5C2BDD9EF90751B8A8E51`. Any key
-whose fingerprint does not match exactly is an impostor. The same
-fingerprint policy applies to `SECURITY.md`.
+The release key fingerprint is **not yet generated** — the whitepaper
+preface carries the placeholder `0xXXXXXXXXXXXXXXXX`. Until a fingerprint is
+published in the whitepaper and mirrored here, no key claiming to be the
+project release key can be trusted. The same placeholder policy applies to
+`SECURITY.md`.
 
 ## Verifying from scratch
 

@@ -1,7 +1,7 @@
 # ErebusID Web-of-Trust Specification — v1.0
 
 **Normative.** Version 1.0 · dated 2026-12-25
-Author: Kaito Hoshikawa <kaito@erebusid.dpdns.org>
+Author: Kaito Hoshikawa <kaito@erebusid.org>
 
 > The protocol is published. It belongs to no one — which is to say, to
 > anyone who verifies it.

@@ -23,7 +23,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "wasm-pack build --target web --out-dir . --release"
+    "build": "wasm-pack build --target web --out-dir . --out-name erebusid --release"
   },
   "sideEffects": false
 }

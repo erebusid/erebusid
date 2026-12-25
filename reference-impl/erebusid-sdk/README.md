@@ -35,7 +35,31 @@ Exactly the contract surface, all functions pure, all JSON camelCase
 ## Build
 
 ```bash
-wasm-pack build --target web --release   # produces erebusid_bg.wasm + JS glue
+wasm-pack build --target web --out-name erebusid --release
+# → erebusid.js + erebusid_bg.wasm + erebusid.d.ts (matches package.json)
+```
+
+`--out-name erebusid` is required: the Rust crate is `erebusid-sdk`, but
+the npm package must expose `erebusid.js` / `erebusid_bg.wasm` (§11.1).
+Note: the `blst` C layer (BLS12-381) needs `clang` for the wasm32 target —
+preinstalled on GitHub runners; on a fresh machine, `apt install clang`
+first.
+
+## Publishing to npm (how `npm install erebusid` becomes real)
+
+```bash
+npm login                          # npmjs.com account, one-time
+npm pack                           # → erebusid-1.0.0.tgz (files list in package.json)
+npm publish erebusid-1.0.0.tgz --access public --otp <your-2fa-code>
+```
+
+The `release` CI job (tag-triggered) builds and packs the same tarball and
+attaches it to the GitHub release; publishing to the registry stays a
+deliberate human act with 2FA — it is never automated (§10.4). After the
+first `npm publish`, consumers get exactly the §11.1 promise:
+
+```js
+import { deriveNullifier } from "erebusid";
 ```
 
 ## Tests (golden vectors)

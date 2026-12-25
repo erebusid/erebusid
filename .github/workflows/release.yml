@@ -1,8 +1,13 @@
 name: Release
 
-# Builds the ErebusID reference client for Linux, macOS, and Windows on
-# x86_64 and ARM64, then attaches the archives to the GitHub release.
-# Triggered by pushing a `v*` tag (for example, v1.0.0).
+# Builds the ErebusID reference client for the four first-class platforms
+# and attaches the archives to the GitHub release. Triggered by pushing a
+# `v*` tag (e.g. v1.0.0 — Genesis).
+#
+# The build uses --all-features: the v2-pq (ML-DSA-65) and v3-pq
+# (SLH-DSA-128s) eras of §10.3 are compiled in, fail-closed, exactly as in
+# the reference test suite. The pinned toolchain comes from
+# reference-impl/rust-toolchain.toml (rustup installs it automatically).
 
 on:
   push:
@@ -15,6 +20,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # One full test pass before packaging anything.
   test:
     name: Test (ubuntu, all features)
     runs-on: ubuntu-latest
@@ -36,20 +42,14 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             archive: tar.gz
-          - os: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            archive: tar.gz
           - os: macos-13
             target: x86_64-apple-darwin
             archive: tar.gz
-          - os: macos-13
+          - os: macos-14
             target: aarch64-apple-darwin
             archive: tar.gz
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            archive: zip
-          - os: windows-11-arm
-            target: aarch64-pc-windows-msvc
             archive: zip
     runs-on: ${{ matrix.os }}
     defaults:
@@ -62,7 +62,7 @@ jobs:
       - name: Add rust target
         run: rustup target add ${{ matrix.target }}
 
-      - name: Build (all features)
+      - name: Build (all features — v2-pq and v3-pq included)
         run: cargo build --release --workspace --all-features --target ${{ matrix.target }}
 
       - name: Package
@@ -70,9 +70,9 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           DIR="erebusid-${VERSION}-${{ matrix.target }}"
           mkdir -p "$DIR"
-          cp ../README.md ../SECURITY.md "$DIR/"
+          cp ../README.md ../SECURITY.md "$DIR/" || true
           cp ../whitepaper/erebusid-v1.0.pdf \
-             ../whitepaper/erebusid-v1.0.sha256 "$DIR/" 2>/dev/null || true
+             ../whitepaper/erebusid-v1.0.sha256 "$DIR/" || true
           if [ "${{ matrix.archive }}" = "zip" ]; then
             cp "target/${{ matrix.target }}/release/erebusid-cli.exe" "$DIR/"
             7z a "erebusid-cli-${VERSION}-${{ matrix.target }}.zip" "$DIR"
@@ -85,20 +85,12 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           if [ "${{ matrix.archive }}" = "zip" ]; then
-            FILE="erebusid-cli-${VERSION}-${{ matrix.target }}.zip"
+            sha256sum "erebusid-cli-${VERSION}-${{ matrix.target }}.zip" \
+              > "SHA256SUMS-${{ matrix.target }}.txt"
           else
-            FILE="erebusid-cli-${VERSION}-${{ matrix.target }}.tar.gz"
+            sha256sum "erebusid-cli-${VERSION}-${{ matrix.target }}.tar.gz" \
+              > "SHA256SUMS-${{ matrix.target }}.txt"
           fi
-          python3 - "$FILE" "SHA256SUMS-${{ matrix.target }}.txt" <<'PY'
-          import hashlib
-          import pathlib
-          import sys
-
-          source = pathlib.Path(sys.argv[1])
-          destination = pathlib.Path(sys.argv[2])
-          digest = hashlib.sha256(source.read_bytes()).hexdigest()
-          destination.write_text(f"{digest}  {source.name}\n", encoding="ascii")
-          PY
 
       - uses: actions/upload-artifact@v4
         with:
@@ -108,9 +100,35 @@ jobs:
             reference-impl/erebusid-cli-*.zip
             reference-impl/SHA256SUMS-*.txt
 
+  npm:
+    name: npm package (wasm SDK)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure clang (blst C layer for the wasm32 target)
+        run: sudo apt-get update && sudo apt-get install -y clang
+
+      - name: Install wasm-pack
+        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+
+      - name: Build the wasm SDK
+        working-directory: reference-impl/erebusid-sdk
+        run: npm run build
+
+      - name: Pack the npm tarball
+        working-directory: reference-impl/erebusid-sdk
+        run: npm pack
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-erebusid
+          path: reference-impl/erebusid-sdk/erebusid-*.tgz
+
   release:
     name: Attach binaries to release
-    needs: build
+    needs: [build, npm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -127,5 +145,6 @@ jobs:
           files: |
             dist/erebusid-cli-*.tar.gz
             dist/erebusid-cli-*.zip
+            dist/erebusid-*.tgz
             dist/SHA256SUMS.txt
           generate_release_notes: true
