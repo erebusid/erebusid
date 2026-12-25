@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "ErebusID SDK — sovereign identity through primordial darkness. WASM bindings for the v1.0 protocol: nullifiers, commitments, verifications and ZK circuit input builders. No telemetry, no analytics, no update checks — ever.",
   "license": "Apache-2.0",
-  "repository": "github.com/erebusid/erebusid",
+  "repository": "git+https://github.com/erebusid/erebusid.git",
   "types": "erebusid.d.ts",
   "main": "erebusid.js",
   "files": [

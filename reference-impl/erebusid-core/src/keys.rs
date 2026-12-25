@@ -24,8 +24,6 @@ use sha3::Sha3_256;
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::constants::{DEFAULT_AGE_THRESHOLD_YEARS, SECONDS_PER_YEAR, TAG_KEY_SALT};
-#[cfg(not(all(feature = "ml-kem", not(target_arch = "wasm32"))))]
-use crate::error::ErebusIdError;
 use crate::error::Result;
 
 // ---------------------------------------------------------------------------

@@ -62,6 +62,40 @@ first `npm publish`, consumers get exactly the §11.1 promise:
 import { deriveNullifier } from "erebusid";
 ```
 
+## Integration rules (normative for integrators)
+
+1. **Public inputs belong to the verifier.** `currentEpoch`, the age
+   threshold and the accumulator root are set by the code that VERIFIES
+   the proof — never taken from the client. Reject any proof whose
+   `currentEpoch` differs from the verifier's clock by more than 300 s.
+2. **Witness inputs are secrets.** `AgeProofInputs.birthdate` and `.rB`
+   (like all key material) never leave the device: no logging, no server
+   serialization — they flow into the local prover only.
+3. **JS memory caveat (honest).** Strings crossing the WASM boundary
+   cannot be scrubbed from JS memory (GC-managed, immutable). Prefer the
+   byte-array API and zeroize after use; the long-term mitigation is
+   non-extractable key isolation (dedicated worker / enclave).
+4. **A proof of `valid = 0` still verifies.** Groth16 proves the
+   computation, not the outcome: the verifier MUST check that the public
+   validity signal is `1`. (Planned EIP: constrain `valid === 1`
+   in-circuit, so a non-eligible witness fails at proving time.)
+5. **Merkle root binding (planned EIP, vectors-1.0.1).** The current
+   odd-last-duplication fold admits shape collisions
+   (`[a,b,c] ≡ [a,b,c,c]`). Corrected root:
+   `SHA3-256("erebusid:root:" ‖ leaf-count as 8-byte BIG-ENDIAN ‖ folded)`.
+   Until vectors are regenerated, verify only against roots whose leaf
+   count is known out-of-band.
+6. **Age threshold must be civil (planned EIP).** The 365-day year
+   drifts 4–5 days over 18 years. Revision: the verifier computes
+   `maxBirthdate` (today minus N civil years) and the circuit proves
+   `birthdate ≤ maxBirthdate` — the verifier never learns the birthdate.
+   Dates will be encoded as days since 1900-01-01 (always positive),
+   which also fixes pre-1970 birthdates (negative Unix epochs).
+7. **`package.json` after build.** `wasm-pack` rewrites several fields
+   (including `sideEffects: ["./snippets/*"]` when snippets are
+   generated) — that is correct and required. Always inspect the
+   generated manifest with `npm pack --dry-run` before publishing.
+
 ## Tests (golden vectors)
 
 ```bash
