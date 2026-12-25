@@ -1,0 +1,131 @@
+name: Release
+
+# Builds the ErebusID reference client for Linux, macOS, and Windows on
+# x86_64 and ARM64, then attaches the archives to the GitHub release.
+# Triggered by pushing a `v*` tag (for example, v1.0.0).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test (ubuntu, all features)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference-impl
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the full suite
+        run: cargo test --release --workspace --all-features
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar.gz
+          - os: macos-13
+            target: x86_64-apple-darwin
+            archive: tar.gz
+          - os: macos-14
+            target: aarch64-apple-darwin
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: reference-impl
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add rust target
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Build (all features)
+        run: cargo build --release --workspace --all-features --target ${{ matrix.target }}
+
+      - name: Package
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          DIR="erebusid-${VERSION}-${{ matrix.target }}"
+          mkdir -p "$DIR"
+          cp ../README.md ../SECURITY.md "$DIR/"
+          cp ../whitepaper/erebusid-v1.0.pdf \
+             ../whitepaper/erebusid-v1.0.sha256 "$DIR/" 2>/dev/null || true
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            cp "target/${{ matrix.target }}/release/erebusid-cli.exe" "$DIR/"
+            7z a "erebusid-cli-${VERSION}-${{ matrix.target }}.zip" "$DIR"
+          else
+            cp "target/${{ matrix.target }}/release/erebusid-cli" "$DIR/"
+            tar czf "erebusid-cli-${VERSION}-${{ matrix.target }}.tar.gz" "$DIR"
+          fi
+
+      - name: Checksum (per target)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            FILE="erebusid-cli-${VERSION}-${{ matrix.target }}.zip"
+          else
+            FILE="erebusid-cli-${VERSION}-${{ matrix.target }}.tar.gz"
+          fi
+          python3 - "$FILE" "SHA256SUMS-${{ matrix.target }}.txt" <<'PY'
+          import hashlib
+          import pathlib
+          import sys
+
+          source = pathlib.Path(sys.argv[1])
+          destination = pathlib.Path(sys.argv[2])
+          digest = hashlib.sha256(source.read_bytes()).hexdigest()
+          destination.write_text(f"{digest}  {source.name}\n", encoding="ascii")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bins-${{ matrix.target }}
+          path: |
+            reference-impl/erebusid-cli-*.tar.gz
+            reference-impl/erebusid-cli-*.zip
+            reference-impl/SHA256SUMS-*.txt
+
+  release:
+    name: Attach binaries to release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+
+      - name: Merge checksums
+        run: cat dist/SHA256SUMS-*.txt > dist/SHA256SUMS.txt
+
+      - name: Attach to the GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/erebusid-cli-*.tar.gz
+            dist/erebusid-cli-*.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
