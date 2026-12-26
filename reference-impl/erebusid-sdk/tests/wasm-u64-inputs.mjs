@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import initSync, {
+import {
+  initSync,
   buildAgeProofInputs,
   buildGhostModeInputs,
   commit,
