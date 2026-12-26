@@ -45,7 +45,7 @@ jobs:
           - os: macos-15-intel
             target: x86_64-apple-darwin
             archive: tar.gz
-          - os: macos-15
+          - os: macos-latest
             target: aarch64-apple-darwin
             archive: tar.gz
           - os: windows-latest
