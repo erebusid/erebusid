@@ -8,7 +8,7 @@ import initSync, {
 } from "../erebusid.js";
 
 const wasmPath = fileURLToPath(new URL("../erebusid_bg.wasm", import.meta.url));
-initSync(readFileSync(wasmPath));
+initSync({ module: readFileSync(wasmPath) });
 
 const maxU64 = (1n << 64n) - 1n;
 const zeroHex = "00".repeat(32);
