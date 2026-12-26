@@ -51,6 +51,31 @@ fn usage(msg: impl std::fmt::Display) -> ErebusIdError {
     ErebusIdError::Usage(msg.to_string())
 }
 
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(inline_js = r#"
+export function parseU64(value, name) {
+    if (typeof value !== "bigint") {
+        throw new TypeError(`${name} must be a bigint`);
+    }
+    if (value < 0n || value > 18446744073709551615n) {
+        throw new RangeError(`${name} must be between 0 and 2^64 - 1`);
+    }
+    return value.toString(10);
+}
+"#)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = parseU64)]
+    fn parse_js_u64(value: &JsValue, name: &str) -> Result<String, JsValue>;
+}
+
+#[cfg(target_arch = "wasm32")]
+fn checked_u64(value: &JsValue, name: &str) -> Result<u64, JsValue> {
+    let decimal = parse_js_u64(value, name)?;
+    decimal
+        .parse()
+        .map_err(|_| to_js(usage(format!("{name}: invalid unsigned 64-bit integer"))))
+}
+
 /// Decode a 32-byte hex payload (0x prefix accepted).
 fn decode32(s: &str, what: &str) -> Result<[u8; 32], ErebusIdError> {
     let raw = hex::decode(s.trim().strip_prefix("0x").unwrap_or(s.trim()))
@@ -142,7 +167,6 @@ pub fn derive_nullifier(sk_master_hex: &str, ctx: &str) -> Result<JsValue, JsVal
 /// `r_hex` is 32-byte hex (0x prefix accepted, reduced mod the group
 /// order). Returns `{ commitment, onCurve }` — the commitment is the
 /// uncompressed `x ‖ y` hex of the vectors (A.4).
-#[wasm_bindgen(js_name = "commit")]
 pub fn commit(m: u64, r_hex: &str) -> Result<JsValue, JsValue> {
     let raw = hex::decode(r_hex.trim().strip_prefix("0x").unwrap_or(r_hex.trim()))
         .map_err(|e| to_js(usage(format!("r: invalid hex: {e}"))))?;
@@ -153,6 +177,12 @@ pub fn commit(m: u64, r_hex: &str) -> Result<JsValue, JsValue> {
         on_curve: c.is_on_curve(),
     })
     .map_err(to_js)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = "commit")]
+pub fn commit_wasm(m: &JsValue, r_hex: &str) -> Result<JsValue, JsValue> {
+    commit(checked_u64(m, "m")?, r_hex)
 }
 
 // ---------------------------------------------------------------------------
@@ -273,7 +303,6 @@ pub struct AgeProofInputs {
 }
 
 /// Build §5.1 inputs from the committed birthdate opening.
-#[wasm_bindgen(js_name = "buildAgeProofInputs")]
 pub fn build_age_proof_inputs(
     birthdate: u64,
     r_b_hex: &str,
@@ -304,6 +333,22 @@ pub fn build_age_proof_inputs(
         birth_binding: age_binding_hex(birthdate, &raw),
     })
     .map_err(to_js)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = "buildAgeProofInputs")]
+pub fn build_age_proof_inputs_wasm(
+    birthdate: &JsValue,
+    r_b_hex: &str,
+    current_epoch: &JsValue,
+    threshold_years: &JsValue,
+) -> Result<JsValue, JsValue> {
+    build_age_proof_inputs(
+        checked_u64(birthdate, "birthdate")?,
+        r_b_hex,
+        checked_u64(current_epoch, "currentEpoch")?,
+        checked_u64(threshold_years, "thresholdYears")?,
+    )
 }
 
 /// §5.2 uniqueness-proof inputs (Appendix B.2 prover side).
@@ -383,7 +428,6 @@ pub struct GhostModeInputs {
 }
 
 /// Build §5.5 ghost-mode inputs (all sub-statements bound to one nonce).
-#[wasm_bindgen(js_name = "buildGhostModeInputs")]
 pub fn build_ghost_mode_inputs(
     sk_master_hex: &str,
     ctx: &str,
@@ -424,6 +468,36 @@ pub fn build_ghost_mode_inputs(
         verifier_nonce: normalize32(verifier_nonce_hex).map_err(to_js)?,
     })
     .map_err(to_js)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(js_name = "buildGhostModeInputs")]
+pub fn build_ghost_mode_inputs_wasm(
+    sk_master_hex: &str,
+    ctx: &str,
+    birthdate: &JsValue,
+    r_b_hex: &str,
+    current_epoch: &JsValue,
+    threshold_years: &JsValue,
+    registry_root_hex: &str,
+    wot_root_hex: &str,
+    acc_root_hex: &str,
+    sanctions_root_hex: &str,
+    verifier_nonce_hex: &str,
+) -> Result<JsValue, JsValue> {
+    build_ghost_mode_inputs(
+        sk_master_hex,
+        ctx,
+        checked_u64(birthdate, "birthdate")?,
+        r_b_hex,
+        checked_u64(current_epoch, "currentEpoch")?,
+        checked_u64(threshold_years, "thresholdYears")?,
+        registry_root_hex,
+        wot_root_hex,
+        acc_root_hex,
+        sanctions_root_hex,
+        verifier_nonce_hex,
+    )
 }
 
 // ---------------------------------------------------------------------------

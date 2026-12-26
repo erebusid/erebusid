@@ -2,7 +2,7 @@ name: Release
 
 # Builds the ErebusID reference client for the four first-class platforms
 # and attaches the archives to the GitHub release. Triggered by pushing a
-# `v*` tag (e.g. v1.0.1).
+# `v*` tag (e.g. v1.0.2).
 #
 # The build uses --all-features: the v2-pq (ML-DSA-65) and v3-pq
 # (SLH-DSA-128s) eras of §10.3 are compiled in, fail-closed, exactly as in
@@ -116,6 +116,10 @@ jobs:
       - name: Build the wasm SDK
         working-directory: reference-impl/erebusid-sdk
         run: npm run build
+
+      - name: Test u64 input validation in generated WASM bindings
+        working-directory: reference-impl/erebusid-sdk
+        run: node tests/wasm-u64-inputs.mjs
 
       - name: Pack the npm tarball
         working-directory: reference-impl/erebusid-sdk

@@ -111,7 +111,7 @@ export function deriveNullifier(skMasterHex: string, ctx: string): NullifierResu
  * @param m     committed value (non-negative integer)
  * @param rHex  randomness, 32-byte hex (reduced mod the group order)
  */
-export function commit(m: number, rHex: string): CommitResult;
+export function commit(m: bigint, rHex: string): CommitResult;
 
 /**
  * Verify an Ed25519 signature over `message` under `pk` (§3.2).
@@ -129,10 +129,10 @@ export function accumulatorRootFromLeaves(leavesHex: string[]): RootResult;
 
 /** Build §5.1 age-proof inputs (see {@link AgeProofInputs}). */
 export function buildAgeProofInputs(
-  birthdate: number,
+  birthdate: bigint,
   rBHex: string,
-  currentEpoch: number,
-  thresholdYears: number
+  currentEpoch: bigint,
+  thresholdYears: bigint
 ): AgeProofInputs;
 
 /** Build §5.2 uniqueness-proof inputs (see {@link UniquenessInputs}). */
@@ -148,10 +148,10 @@ export function buildUniquenessInputs(
 export function buildGhostModeInputs(
   skMasterHex: string,
   ctx: string,
-  birthdate: number,
+  birthdate: bigint,
   rBHex: string,
-  currentEpoch: number,
-  thresholdYears: number,
+  currentEpoch: bigint,
+  thresholdYears: bigint,
   registryRootHex: string,
   wotRootHex: string,
   accRootHex: string,

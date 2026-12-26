@@ -1,6 +1,6 @@
 [package]
 name = "erebusid-sdk"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 description = "WebAssembly SDK for the ErebusID self-sovereign identity protocol (v1.0) — install with npm install erebusid-sdk."
 license = "Apache-2.0"

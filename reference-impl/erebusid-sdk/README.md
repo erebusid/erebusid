@@ -4,6 +4,12 @@ WebAssembly SDK for ErebusID v1.0 — install with
 `npm install erebusid-sdk`. See
 [examples/age-gate.md](examples/age-gate.md) for the three-line age gate.
 
+Integer inputs to `commit`, `buildAgeProofInputs`, and
+`buildGhostModeInputs` must be JavaScript `bigint` values in the unsigned
+64-bit range (`0n` through `18446744073709551615n`). Invalid types throw
+`TypeError`; negative or out-of-range values throw `RangeError`. Values are
+checked before conversion, never truncated.
+
 ## Surface
 
 Exactly the contract surface, all functions pure, all JSON camelCase
@@ -49,8 +55,8 @@ first.
 
 ```bash
 npm login                          # npmjs.com account, one-time
-npm pack                           # → erebusid-sdk-1.0.1.tgz (files list in package.json)
-npm publish erebusid-sdk-1.0.1.tgz --access public --otp <your-2fa-code>
+npm pack                           # → erebusid-sdk-1.0.2.tgz (files list in package.json)
+npm publish erebusid-sdk-1.0.2.tgz --access public --otp <your-2fa-code>
 ```
 
 The `release` CI job (tag-triggered) builds and packs the same tarball and
