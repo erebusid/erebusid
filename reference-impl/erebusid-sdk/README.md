@@ -1,7 +1,7 @@
 # erebusid-sdk
 
-WebAssembly SDK for ErebusID v1.0 — the §11.1 promise: "`npm install
-erebusid` — three lines to integrate into any site." See
+WebAssembly SDK for ErebusID v1.0 — install with
+`npm install erebusid-sdk`. See
 [examples/age-gate.md](examples/age-gate.md) for the three-line age gate.
 
 ## Surface
@@ -45,21 +45,21 @@ Note: the `blst` C layer (BLS12-381) needs `clang` for the wasm32 target —
 preinstalled on GitHub runners; on a fresh machine, `apt install clang`
 first.
 
-## Publishing to npm (how `npm install erebusid` becomes real)
+## Publishing to npm
 
 ```bash
 npm login                          # npmjs.com account, one-time
-npm pack                           # → erebusid-1.0.0.tgz (files list in package.json)
-npm publish erebusid-1.0.0.tgz --access public --otp <your-2fa-code>
+npm pack                           # → erebusid-sdk-1.0.1.tgz (files list in package.json)
+npm publish erebusid-sdk-1.0.1.tgz --access public --otp <your-2fa-code>
 ```
 
 The `release` CI job (tag-triggered) builds and packs the same tarball and
 attaches it to the GitHub release; publishing to the registry stays a
 deliberate human act with 2FA — it is never automated (§10.4). After the
-first `npm publish`, consumers get exactly the §11.1 promise:
+package is published, consumers can install it with:
 
 ```js
-import { deriveNullifier } from "erebusid";
+import { deriveNullifier } from "erebusid-sdk";
 ```
 
 ## Integration rules (normative for integrators)
@@ -79,7 +79,7 @@ import { deriveNullifier } from "erebusid";
    computation, not the outcome: the verifier MUST check that the public
    validity signal is `1`. (Planned EIP: constrain `valid === 1`
    in-circuit, so a non-eligible witness fails at proving time.)
-5. **Merkle root binding (planned EIP, vectors-1.0.1).** The current
+5. **Merkle root binding (planned EIP, future vector revision).** The current
    odd-last-duplication fold admits shape collisions
    (`[a,b,c] ≡ [a,b,c,c]`). Corrected root:
    `SHA3-256("erebusid:root:" ‖ leaf-count as 8-byte BIG-ENDIAN ‖ folded)`.

@@ -2,7 +2,7 @@ name: Release
 
 # Builds the ErebusID reference client for the four first-class platforms
 # and attaches the archives to the GitHub release. Triggered by pushing a
-# `v*` tag (e.g. v1.0.0 — Genesis).
+# `v*` tag (e.g. v1.0.1).
 #
 # The build uses --all-features: the v2-pq (ML-DSA-65) and v3-pq
 # (SLH-DSA-128s) eras of §10.3 are compiled in, fail-closed, exactly as in
@@ -42,10 +42,10 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             archive: tar.gz
-          - os: macos-13
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             archive: tar.gz
-          - os: macos-14
+          - os: macos-15
             target: aarch64-apple-darwin
             archive: tar.gz
           - os: windows-latest

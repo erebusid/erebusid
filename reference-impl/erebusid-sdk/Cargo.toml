@@ -1,8 +1,8 @@
 [package]
 name = "erebusid-sdk"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
-description = "WebAssembly SDK for the ErebusID self-sovereign identity protocol (v1.0) — npm install erebusid; three lines to integrate into any site (§11.1)."
+description = "WebAssembly SDK for the ErebusID self-sovereign identity protocol (v1.0) — install with npm install erebusid-sdk."
 license = "Apache-2.0"
 repository = "github.com/erebusid/erebusid"
 rust-version = "1.75"
