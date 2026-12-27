@@ -117,13 +117,17 @@ jobs:
         working-directory: reference-impl/erebusid-sdk
         run: npm run build
 
-      - name: Test u64 input validation in generated WASM bindings
-        working-directory: reference-impl/erebusid-sdk
-        run: node tests/wasm-u64-inputs.mjs
-
       - name: Pack the npm tarball
         working-directory: reference-impl/erebusid-sdk
         run: npm pack
+
+      - name: Test installed npm tarball
+        working-directory: reference-impl/erebusid-sdk
+        run: |
+          test_dir="$(mktemp -d)"
+          npm install --offline --prefix "$test_dir" ./erebusid-sdk-*.tgz
+          EREBUSID_SDK_PACKAGE_ROOT="$test_dir/node_modules/erebusid-sdk" \
+            node tests/wasm-u64-inputs.mjs
 
       - uses: actions/upload-artifact@v4
         with:

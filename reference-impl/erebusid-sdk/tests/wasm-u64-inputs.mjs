@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  initSync,
-  buildAgeProofInputs,
-  buildGhostModeInputs,
-  commit,
-} from "../erebusid.js";
+import { pathToFileURL } from "node:url";
 
-const wasmPath = fileURLToPath(new URL("../erebusid_bg.wasm", import.meta.url));
+const packageRoot = resolve(
+  process.env.EREBUSID_SDK_PACKAGE_ROOT ??
+    fileURLToPath(new URL("..", import.meta.url)),
+);
+const sdkUrl = pathToFileURL(resolve(packageRoot, "erebusid.js"));
+const { initSync, buildAgeProofInputs, buildGhostModeInputs, commit } =
+  await import(sdkUrl.href);
+const wasmPath = resolve(packageRoot, "erebusid_bg.wasm");
 initSync({ module: readFileSync(wasmPath) });
 
 const maxU64 = (1n << 64n) - 1n;
