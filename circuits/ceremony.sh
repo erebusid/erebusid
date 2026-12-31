@@ -72,10 +72,47 @@ pot_for() {
   esac
 }
 
+ensure_ptau() {  # pot file, e.g. pot10_final.ptau
+  local pot=$1 ptau="$BUILD/$1" n tmps
+  n=${pot#pot}; n=${n%%_*}            # 10 / 15 / 16
+  if [ -s "$ptau" ]; then
+    # FAIL-CLOSED cache rule: a cached ptau is only reused if it VERIFIES.
+    # A truncated or phase2-less ptau must never silently reach groth16 setup.
+    if run snarkjs powersoftau verify "$ptau" -v; then
+      t "== $pot: cached ptau VERIFIED — reusing"
+      return 0
+    fi
+    t "!! $pot: cached ptau FAILED verification — regenerating"
+    rm -f "$ptau"
+  fi
+  # snarkjs 0.7.4 chain: new -> contribute -> beacon -> prepare phase2 -> verify.
+  # prepare phase2 MUST run after the contributions, before any zkey setup.
+  tmps="$BUILD/.ptau_a $BUILD/.ptau_b $BUILD/.ptau_c"
+  rm -f $tmps
+  t "######## $pot: powersoftau new ($n) — curve bls12-381 ########"
+  run snarkjs powersoftau new bls12-381 "$n" "$BUILD/.ptau_a" -v \
+      || { t "!! $pot: powersoftau new FAILED"; return 1; }
+  run snarkjs powersoftau contribute "$BUILD/.ptau_a" "$BUILD/.ptau_b" \
+      --name="erebusid dev contribution 1" \
+      || { t "!! $pot: powersoftau contribute FAILED"; return 1; }
+  run snarkjs powersoftau beacon "$BUILD/.ptau_b" "$BUILD/.ptau_c" \
+      0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20 10 \
+      --name="erebusid dev beacon" \
+      || { t "!! $pot: powersoftau beacon FAILED"; return 1; }
+  t "######## $pot: prepare phase2 ########"
+  run snarkjs powersoftau prepare phase2 "$BUILD/.ptau_c" "$ptau" -v \
+      || { t "!! $pot: prepare phase2 FAILED"; return 1; }
+  rm -f $tmps
+  run snarkjs powersoftau verify "$ptau" -v \
+      || { t "!! $pot: post-generation verify FAILED — removing"; rm -f "$ptau"; return 1; }
+  t "######## $pot GENERATED AND VERIFIED ########"
+}
+
 params() {  # c
   local c=$1 pot; pot=$(pot_for "$c")
   local zkey="$BUILD/$c/${c}_final.zkey" r1cs="$BUILD/$c/$c.r1cs"
   local ptau="$BUILD/$pot" stale=0
+  ensure_ptau "$pot" || return 1
   if [ ! -s "$zkey" ]; then
     stale=1
   elif [ "$r1cs" -nt "$zkey" ]; then
