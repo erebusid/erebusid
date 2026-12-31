@@ -91,7 +91,10 @@ pub fn encode_derivation_path(path: &[u32]) -> Result<Vec<u8>> {
 
 /// Parse a derivation path back (inverse of [`encode_derivation_path`]).
 pub fn parse_derivation_path(encoded: &[u8]) -> Result<Vec<u32>> {
-    if encoded.is_empty() || encoded[0] as usize != LEDGER_PATH_LENGTH || encoded.len() != 1 + 4 * LEDGER_PATH_LENGTH {
+    if encoded.is_empty()
+        || encoded[0] as usize != LEDGER_PATH_LENGTH
+        || encoded.len() != 1 + 4 * LEDGER_PATH_LENGTH
+    {
         return Err(ErebusIdError::Usage(
             "ledger: malformed path encoding (expected length byte 0x05 + 4·5 bytes)".to_string(),
         ));
@@ -419,9 +422,7 @@ mod tests {
     fn malformed_responses_rejected() {
         // Device error status word (e.g. 0x6982 "security status not
         // satisfied").
-        let mut device = LedgerTransport::new(Box::new(|_| {
-            Ok(vec![0x69, 0x82])
-        }));
+        let mut device = LedgerTransport::new(Box::new(|_| Ok(vec![0x69, 0x82])));
         assert!(matches!(
             HardwareWallet::get_public_key(&mut device, &[44, 501, 0, 0, 0]),
             Err(ErebusIdError::KeyError(_))
@@ -451,8 +452,14 @@ mod tests {
     #[test]
     fn trezor_bridge_skeleton_fails_closed() {
         let mut client = TrezorBridgeClient::new();
-        assert_eq!(client.enumerate_endpoint(), "http://127.0.0.1:21324/enumerate");
-        assert_eq!(client.acquire_endpoint("dev1"), "http://127.0.0.1:21324/acquire/dev1");
+        assert_eq!(
+            client.enumerate_endpoint(),
+            "http://127.0.0.1:21324/enumerate"
+        );
+        assert_eq!(
+            client.acquire_endpoint("dev1"),
+            "http://127.0.0.1:21324/acquire/dev1"
+        );
         assert_eq!(client.call_endpoint(), "http://127.0.0.1:21324/call");
         assert!(matches!(
             HardwareWallet::get_public_key(&mut client, &[44, 501, 0, 0, 0]),

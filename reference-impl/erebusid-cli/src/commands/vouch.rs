@@ -182,16 +182,14 @@ pub fn run(args: &VouchArgs, ctx: &Ctx) -> Result<serde_json::Value> {
                     erebusid_core::constants::VOUCH_CANDIDATES
                 )));
             }
-            let req_file: RequestFile =
-                serde_json::from_str(&read_file(request)?)
-                    .map_err(|e| ErebusIdError::Usage(format!("request file: {e}")))?;
+            let req_file: RequestFile = serde_json::from_str(&read_file(request)?)
+                .map_err(|e| ErebusIdError::Usage(format!("request file: {e}")))?;
             let req = req_file.to_core()?;
             let mut atts = Vec::new();
             for path in attestations {
-                let a: AttestationFile =
-                    serde_json::from_str(&read_file(path)?).map_err(|e| {
-                        ErebusIdError::Usage(format!("attestation file {}: {e}", path.display()))
-                    })?;
+                let a: AttestationFile = serde_json::from_str(&read_file(path)?).map_err(|e| {
+                    ErebusIdError::Usage(format!("attestation file {}: {e}", path.display()))
+                })?;
                 atts.push(a.to_core()?);
             }
             // WeightBelowThreshold (exit 2) if fewer than 3 distinct valid
@@ -209,9 +207,8 @@ pub fn run(args: &VouchArgs, ctx: &Ctx) -> Result<serde_json::Value> {
 }
 
 fn read_file(path: &std::path::Path) -> Result<String> {
-    std::fs::read_to_string(path).map_err(|e| {
-        ErebusIdError::Usage(format!("cannot read {}: {e}", path.display()))
-    })
+    std::fs::read_to_string(path)
+        .map_err(|e| ErebusIdError::Usage(format!("cannot read {}: {e}", path.display())))
 }
 
 fn read_secret_hex(ctx: &Ctx) -> Result<String> {

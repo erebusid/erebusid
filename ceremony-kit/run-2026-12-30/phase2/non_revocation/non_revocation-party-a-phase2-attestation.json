@@ -1,0 +1,11 @@
+{
+  "party": "Party A",
+  "phase": 2,
+  "circuit": "non_revocation",
+  "incoming_file": "non_revocation_0000.zkey",
+  "incoming_sha256": "7f7d1564b87ec5c7a4124f12f7e3a5c16b8c616cf4198e082beef0a2194923b4",
+  "output_file": "non_revocation_party-a.zkey",
+  "output_sha256": "fbc182e9dd6689db20f64db96bc1a6500cafc2a3a50952620b2efc116d50e198",
+  "entropy_commitment_sha256": "a68c7e259afe74d8da7267c8fc282a8519c89bdfb3227781b5d3afad66a8cda1",
+  "completed_at_unix": 1798616054
+}

@@ -125,9 +125,8 @@ fn load_ledger(path: Option<&std::path::PathBuf>) -> Result<GovernanceLedger> {
     let Some(path) = path else {
         return Ok(ledger);
     };
-    let text = std::fs::read_to_string(path).map_err(|e| {
-        ErebusIdError::Usage(format!("cannot read {}: {e}", path.display()))
-    })?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| ErebusIdError::Usage(format!("cannot read {}: {e}", path.display())))?;
     let file: LedgerFile = serde_json::from_str(&text)
         .map_err(|e| ErebusIdError::Usage(format!("ledger file: {e}")))?;
     for (epoch, voters) in &file.epochs {
@@ -135,7 +134,11 @@ fn load_ledger(path: Option<&std::path::PathBuf>) -> Result<GovernanceLedger> {
             ErebusIdError::Usage(format!("ledger: epoch {epoch:?} is not a number"))
         })?;
         for v in voters {
-            ledger.epochs.entry(e).or_default().insert(parse_hex32(v, "voter key")?);
+            ledger
+                .epochs
+                .entry(e)
+                .or_default()
+                .insert(parse_hex32(v, "voter key")?);
         }
     }
     Ok(ledger)
@@ -161,10 +164,11 @@ pub fn run(args: &GovernanceArgs, ctx: &Ctx) -> Result<serde_json::Value> {
                     )))
                 }
             };
-            let sig_class =
-                parse_class(class, eip, write_up_hash.clone(), manifest_hash.clone())?;
+            let sig_class = parse_class(class, eip, write_up_hash.clone(), manifest_hash.clone())?;
             // §8.2 — sign with the context key, never the master key.
-            let ctx_label = context.clone().unwrap_or_else(|| "erebus:governance".into());
+            let ctx_label = context
+                .clone()
+                .unwrap_or_else(|| "erebus:governance".into());
             let master = ctx.load_master_key()?;
             let seed = master.seed();
             let sk_ctx = erebusid_core::keys::context_key(&seed, &ctx_label);
@@ -208,12 +212,7 @@ pub fn run(args: &GovernanceArgs, ctx: &Ctx) -> Result<serde_json::Value> {
             now,
         } => {
             // Class only decides which §8.3 rules/thresholds apply.
-            let sig_class = parse_class(
-                class,
-                eip,
-                Some("00".repeat(32)),
-                Some("00".repeat(32)),
-            )?;
+            let sig_class = parse_class(class, eip, Some("00".repeat(32)), Some("00".repeat(32)))?;
             let eip_class = EipClass::from_signal_class(&sig_class);
             let mut eip_obj = Eip::new(eip.clone(), title.clone().unwrap_or_default(), eip_class);
             if let Some(opened) = review_opened_at {

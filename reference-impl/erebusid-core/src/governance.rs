@@ -62,9 +62,7 @@ pub enum SignalClass {
     },
     /// Modifications to the governance section itself (§8.2
     /// "Constitutional change"); requires two consecutive epochs.
-    ConstitutionalChange {
-        eip: String,
-    },
+    ConstitutionalChange { eip: String },
 }
 
 impl SignalClass {
@@ -109,13 +107,16 @@ impl SignalClass {
     /// artifact). Parameter/constitutional signals have no extra artifacts.
     pub fn hard_fork_artifacts_present(&self) -> bool {
         match self {
-            SignalClass::ParameterSoftFork { .. } | SignalClass::ConstitutionalChange { .. } => true,
+            SignalClass::ParameterSoftFork { .. } | SignalClass::ConstitutionalChange { .. } => {
+                true
+            }
             SignalClass::CryptographicHardFork {
                 write_up_hash,
                 test_vector_manifest_hash,
                 ..
             } => {
-                write_up_hash.iter().any(|&b| b != 0) && test_vector_manifest_hash.iter().any(|&b| b != 0)
+                write_up_hash.iter().any(|&b| b != 0)
+                    && test_vector_manifest_hash.iter().any(|&b| b != 0)
             }
         }
     }
@@ -176,11 +177,18 @@ pub fn governance_message(epoch: u64, class: &SignalClass, approve: bool) -> Vec
 /// Sign a governance signal with a **context key** (§8.2: signaling is done
 /// with context keys). `sk_ctx` is the 32-byte Ed25519 seed of the context
 /// key (e.g. `context_key(sk_master, "erebus:governance")`).
-pub fn sign_signal(sk_ctx: &[u8; 32], epoch: u64, class: SignalClass, approve: bool) -> GovernanceSignal {
+pub fn sign_signal(
+    sk_ctx: &[u8; 32],
+    epoch: u64,
+    class: SignalClass,
+    approve: bool,
+) -> GovernanceSignal {
     use ed25519_dalek::{Signer, SigningKey};
     let signing = SigningKey::from_bytes(sk_ctx);
     let voter_pk = signing.verifying_key().to_bytes();
-    let sigma = signing.sign(&governance_message(epoch, &class, approve)).to_bytes();
+    let sigma = signing
+        .sign(&governance_message(epoch, &class, approve))
+        .to_bytes();
     GovernanceSignal {
         voter_pk,
         epoch,
@@ -466,7 +474,8 @@ impl Eip {
 
     /// Has the 90-day review window elapsed by `now`?
     pub fn review_window_elapsed(&self, now: u64) -> bool {
-        let secs = crate::constants::EIP_REVIEW_WINDOW_DAYS * crate::constants::SECONDS_PER_YEAR / 365;
+        let secs =
+            crate::constants::EIP_REVIEW_WINDOW_DAYS * crate::constants::SECONDS_PER_YEAR / 365;
         match self.review_opened_at {
             Some(opened) => now.saturating_sub(opened) >= secs,
             None => false,
@@ -521,7 +530,11 @@ mod tests {
         (sk, pk)
     }
 
-    fn graph_with(voters: &[[u8; 32]], extra_edge_attestor: &[u8; 32], extra_edge_candidate: &[u8; 32]) -> AttestationGraph {
+    fn graph_with(
+        voters: &[[u8; 32]],
+        extra_edge_attestor: &[u8; 32],
+        extra_edge_candidate: &[u8; 32],
+    ) -> AttestationGraph {
         let mut g = AttestationGraph::new();
         for v in voters {
             g.add_genesis(v);
@@ -544,25 +557,35 @@ mod tests {
         let (sk1, pk1) = ctx_key(0x11);
         let (sk2, pk2) = ctx_key(0x22);
         let (_sk_a, pk_a) = ctx_key(0x33); // attestor seed is re-derived below
-        // A is vouched by pk2 → W(A) = 0.7; total = 1 + 1 + 0.7 = 2.7.
+                                           // A is vouched by pk2 → W(A) = 0.7; total = 1 + 1 + 0.7 = 2.7.
         let graph = graph_with(&[pk1, pk2], &pk2, &pk_a);
         assert!((graph.weight(&pk_a) - 0.7).abs() < 1e-9);
 
-        let class = |eip: &str| SignalClass::ParameterSoftFork { eip: eip.to_string() };
+        let class = |eip: &str| SignalClass::ParameterSoftFork {
+            eip: eip.to_string(),
+        };
         let sig1 = sign_signal(&sk1, 7, class("EIP-1"), true);
         let sig2 = sign_signal(&sk2, 7, class("EIP-1"), true);
 
         let t = tally(&[sig1.clone(), sig2.clone()], &graph).unwrap();
         assert!((t.approval_ratio - 2.0 / 2.7).abs() < 1e-9);
-        assert!(t.activated, "2/3 of 2.7 ≈ 0.741 ≥ 2/3 → parameter activates");
+        assert!(
+            t.activated,
+            "2/3 of 2.7 ≈ 0.741 ≥ 2/3 → parameter activates"
+        );
 
         // The same approval weight against the 3/4 constitutional threshold.
-        let c_class = |eip: &str| SignalClass::ConstitutionalChange { eip: eip.to_string() };
+        let c_class = |eip: &str| SignalClass::ConstitutionalChange {
+            eip: eip.to_string(),
+        };
         let c1 = sign_signal(&sk1, 7, c_class("EIP-2"), true);
         let c2 = sign_signal(&sk2, 7, c_class("EIP-2"), true);
         let t2 = tally(&[c1, c2], &graph).unwrap();
         assert!((t2.approval_ratio - 2.0 / 2.7).abs() < 1e-9);
-        assert!(!t2.activated, "0.741 < 3/4 → constitutional does not activate");
+        assert!(
+            !t2.activated,
+            "0.741 < 3/4 → constitutional does not activate"
+        );
 
         // All three voters approving → weight 2.7/2.7 = 1.0 ≥ 3/4 — but one
         // epoch of signaling (no ledger) still does not activate (§8.3).
@@ -601,30 +624,50 @@ mod tests {
         let mut tv = [0u8; 32];
         tv[0] = 0xCD;
 
-        let with = sign_signal(&sk1, 3, SignalClass::CryptographicHardFork {
-            eip: "EIP-3".into(),
-            write_up_hash: wu,
-            test_vector_manifest_hash: tv,
-        }, true);
-        let with2 = sign_signal(&sk2, 3, SignalClass::CryptographicHardFork {
-            eip: "EIP-3".into(),
-            write_up_hash: wu,
-            test_vector_manifest_hash: tv,
-        }, true);
+        let with = sign_signal(
+            &sk1,
+            3,
+            SignalClass::CryptographicHardFork {
+                eip: "EIP-3".into(),
+                write_up_hash: wu,
+                test_vector_manifest_hash: tv,
+            },
+            true,
+        );
+        let with2 = sign_signal(
+            &sk2,
+            3,
+            SignalClass::CryptographicHardFork {
+                eip: "EIP-3".into(),
+                write_up_hash: wu,
+                test_vector_manifest_hash: tv,
+            },
+            true,
+        );
         let t = tally(&[with, with2], &graph).unwrap();
         assert!((t.approval_ratio - 1.0).abs() < 1e-9);
         assert!(t.activated, "2/3 weight + artifacts present");
 
-        let zeroed = sign_signal(&sk1, 3, SignalClass::CryptographicHardFork {
-            eip: "EIP-3".into(),
-            write_up_hash: [0u8; 32],
-            test_vector_manifest_hash: tv,
-        }, true);
-        let zeroed2 = sign_signal(&sk2, 3, SignalClass::CryptographicHardFork {
-            eip: "EIP-3".into(),
-            write_up_hash: [0u8; 32],
-            test_vector_manifest_hash: tv,
-        }, true);
+        let zeroed = sign_signal(
+            &sk1,
+            3,
+            SignalClass::CryptographicHardFork {
+                eip: "EIP-3".into(),
+                write_up_hash: [0u8; 32],
+                test_vector_manifest_hash: tv,
+            },
+            true,
+        );
+        let zeroed2 = sign_signal(
+            &sk2,
+            3,
+            SignalClass::CryptographicHardFork {
+                eip: "EIP-3".into(),
+                write_up_hash: [0u8; 32],
+                test_vector_manifest_hash: tv,
+            },
+            true,
+        );
         let t0 = tally(&[zeroed, zeroed2], &graph).unwrap();
         assert!(!t0.activated, "an all-zero write-up hash is no artifact");
     }
@@ -635,7 +678,14 @@ mod tests {
     fn bad_sigma_rejected() {
         let (sk1, pk1) = ctx_key(0x11);
         let graph = graph_with(&[pk1], &pk1, &pk1);
-        let mut sig = sign_signal(&sk1, 1, SignalClass::ParameterSoftFork { eip: "EIP-4".into() }, true);
+        let mut sig = sign_signal(
+            &sk1,
+            1,
+            SignalClass::ParameterSoftFork {
+                eip: "EIP-4".into(),
+            },
+            true,
+        );
         assert!(verify_signal(&sig));
         sig.sigma[0] ^= 1;
         assert!(!verify_signal(&sig));
@@ -650,7 +700,14 @@ mod tests {
     #[test]
     fn message_binding() {
         let (sk, _pk) = ctx_key(0x44);
-        let sig = sign_signal(&sk, 9, SignalClass::ParameterSoftFork { eip: "EIP-5".into() }, true);
+        let sig = sign_signal(
+            &sk,
+            9,
+            SignalClass::ParameterSoftFork {
+                eip: "EIP-5".into(),
+            },
+            true,
+        );
         assert!(verify_signal(&sig));
         // Different epoch → different message → invalid.
         assert!(!verify_ed25519(
@@ -659,7 +716,9 @@ mod tests {
             &sig.sigma
         ));
         // Different class tag → invalid.
-        let other = SignalClass::ConstitutionalChange { eip: "EIP-5".into() };
+        let other = SignalClass::ConstitutionalChange {
+            eip: "EIP-5".into(),
+        };
         assert!(!verify_ed25519(
             &sig.voter_pk,
             &governance_message(9, &other, true),
@@ -678,7 +737,10 @@ mod tests {
         eip.open_review(1_000_000).unwrap();
         assert_eq!(eip.status, EipStatus::Review);
         assert!(!eip.review_window_elapsed(1_000_000 + 89 * DAY));
-        assert!(eip.activate(1_000_000 + 89 * DAY).is_err(), "window is 90 days");
+        assert!(
+            eip.activate(1_000_000 + 89 * DAY).is_err(),
+            "window is 90 days"
+        );
         assert!(eip.review_window_elapsed(1_000_000 + 90 * DAY));
         eip.activate(1_000_000 + 90 * DAY).unwrap();
         assert_eq!(eip.status, EipStatus::Activated);

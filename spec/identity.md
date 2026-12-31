@@ -1,6 +1,20 @@
 # ErebusID Identity Specification — v1.0
 
 **Normative.** Version 1.0 · dated 2026-12-25
+
+> **STATUS (2026-12-30): superseded in the operative protocol by
+> [EIP-0002](../eips/EIP-0002-poseidon-smt-session-binding-and-reconciliation.md)
+> and [EIP-0003](../eips/EIP-0003-identity-binding-and-scoped-sessions.md)
+> (and the vector contract of [EIP-0006](../eips/EIP-0006-poseidon-registry-root.md)).
+> This document remains NORMATIVE FOR THE FROZEN v1.0 VECTOR SET ONLY
+> (test-vectors v1.0, §8.2 backward compatibility): its SHA3/HKDF
+> derivations are the published legacy contract, pinned by
+> `erebusid-sdk/tests/compat.rs`. The OPERATIVE nullifier/identity
+> derivations are the EIP-0003 Poseidon-in-circuit ones —
+> `P(idSecret, 444)` → `P(zkCtx, 111, ctxField)` with
+> `zkCtx = P(idSecret, 777, ctxField)` — as implemented in
+> `erebusid-core/src/nullifier.rs` (fail-closed), `circuits/uniqueness.circom`
+> and verified bit-for-bit by `scripts/conformance.py`.**
 Author: Kaito Hoshikawa <kaito@erebusid.org>
 
 > The protocol is published. It belongs to no one — which is to say, to

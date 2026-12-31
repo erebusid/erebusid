@@ -90,7 +90,12 @@ fn challenge_commitment(preimage: u64) -> [u8; 32] {
 
 /// §9.2 — the PoW binding a solution to its solver:
 /// `SHA3-256(commitment ‖ solver_pk ‖ preimage_be_u64 ‖ nonce_be_u64)`.
-pub fn proof_hash(commitment: &[u8; 32], solver_pk: &[u8; 32], preimage: u64, nonce: u64) -> [u8; 32] {
+pub fn proof_hash(
+    commitment: &[u8; 32],
+    solver_pk: &[u8; 32],
+    preimage: u64,
+    nonce: u64,
+) -> [u8; 32] {
     Sha3_256::new()
         .chain_update(commitment)
         .chain_update(solver_pk)
@@ -188,7 +193,10 @@ impl ChallengeRegistry {
                 "genesis challenge: wrong preimage (SHA3-256(tag ‖ preimage) != commitment)".into(),
             ));
         }
-        if !meets_target(&proof_hash(commitment, &solver_pk, preimage, nonce), pow_bits) {
+        if !meets_target(
+            &proof_hash(commitment, &solver_pk, preimage, nonce),
+            pow_bits,
+        ) {
             return Err(ErebusIdError::ProofFailure(format!(
                 "genesis challenge: PoW below target ({pow_bits} leading zero bits required)"
             )));
@@ -218,6 +226,11 @@ impl ChallengeRegistry {
     /// Number of accepted solvers so far.
     pub fn len(&self) -> usize {
         self.entries.len()
+    }
+
+    /// True when no solver has been accepted yet.
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
     }
 
     /// `true` when the registry has reached [`MAX_SOLVERS`] (challenge
@@ -264,7 +277,13 @@ mod tests {
         let commitment = test_commitment(123456);
         let mut reg = ChallengeRegistry::new();
         let rank = reg
-            .submit(pk(1), 123456, find_nonce(&commitment, &pk(1), 123456, 4), 4, &commitment)
+            .submit(
+                pk(1),
+                123456,
+                find_nonce(&commitment, &pk(1), 123456, 4),
+                4,
+                &commitment,
+            )
             .unwrap();
         assert_eq!(rank, 1);
         assert_eq!(reg.ranks(), &[(1, pk(1))]);
@@ -322,12 +341,12 @@ mod tests {
         let mut reg = ChallengeRegistry::new();
         for (i, seed) in [1u8, 2, 3].into_iter().enumerate() {
             let n = find_nonce(&commitment, &pk(seed), 123456, 4);
-            assert_eq!(reg.submit(pk(seed), 123456, n, 4, &commitment).unwrap(), i + 1);
+            assert_eq!(
+                reg.submit(pk(seed), 123456, n, 4, &commitment).unwrap(),
+                i + 1
+            );
         }
-        assert_eq!(
-            reg.ranks(),
-            &[(1, pk(1)), (2, pk(2)), (3, pk(3))]
-        );
+        assert_eq!(reg.ranks(), &[(1, pk(1)), (2, pk(2)), (3, pk(3))]);
     }
 
     /// §9.1 — the 101st submission is rejected: "Exactly 100 … No more can
@@ -344,7 +363,10 @@ mod tests {
             solver[31] = (i / 251) as u8;
             solver[30] = (i / 251) as u8;
             let n = find_nonce(&commitment, &solver, 123456, 4);
-            assert_eq!(reg.submit(solver, 123456, n, 4, &commitment).unwrap(), i + 1);
+            assert_eq!(
+                reg.submit(solver, 123456, n, 4, &commitment).unwrap(),
+                i + 1
+            );
         }
         assert_eq!(reg.len(), 100);
         assert!(reg.is_full());
@@ -384,10 +406,7 @@ mod tests {
         assert_eq!(reg.submit(pk(1), 123456, n1, 4, &commitment).unwrap(), 1);
         assert_eq!(reg.submit(pk(2), 123456, n2, 4, &commitment).unwrap(), 2);
         assert_eq!(reg.submit(pk(3), 123456, n3, 4, &commitment).unwrap(), 3);
-        assert_eq!(
-            reg.ranks(),
-            &[(1, pk(1)), (2, pk(2)), (3, pk(3))]
-        );
+        assert_eq!(reg.ranks(), &[(1, pk(1)), (2, pk(2)), (3, pk(3))]);
     }
 
     /// §9.2 — `meets_target` boundary semantics (leading zero bits, MSB

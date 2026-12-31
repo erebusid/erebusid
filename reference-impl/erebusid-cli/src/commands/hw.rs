@@ -17,9 +17,9 @@ use super::Ctx;
 
 use clap::Subcommand;
 use erebusid_core::error::{ErebusIdError, Result};
-use erebusid_core::hw::{encode_get_public_key, encode_sign, HardwareWallet, LedgerTransport};
 #[cfg(test)]
 use erebusid_core::hw::parse_response_apdu;
+use erebusid_core::hw::{encode_get_public_key, encode_sign, HardwareWallet, LedgerTransport};
 
 #[derive(Subcommand, Debug)]
 pub enum HwArgs {
@@ -50,18 +50,19 @@ pub enum HwArgs {
 /// Parse a BIP32 path string `m/44'/501'/0'/0'/0'` into indices
 /// (`'`/`h` = hardened). Hardening offsets are applied by the core encoder.
 pub fn parse_bip32_path(s: &str) -> Result<Vec<u32>> {
-    let body = s.trim().strip_prefix("m/").ok_or_else(|| {
-        ErebusIdError::Usage(format!("hw: path must start with 'm/', got {s:?}"))
-    })?;
+    let body = s
+        .trim()
+        .strip_prefix("m/")
+        .ok_or_else(|| ErebusIdError::Usage(format!("hw: path must start with 'm/', got {s:?}")))?;
     body.split('/')
         .map(|seg| {
             let (num, hardened) = match seg.strip_suffix(['\'', 'h', 'H']) {
                 Some(n) => (n, true),
                 None => (seg, false),
             };
-            let idx: u32 = num.parse().map_err(|_| {
-                ErebusIdError::Usage(format!("hw: bad path index {seg:?}"))
-            })?;
+            let idx: u32 = num
+                .parse()
+                .map_err(|_| ErebusIdError::Usage(format!("hw: bad path index {seg:?}")))?;
             if hardened && idx >= 0x8000_0000 {
                 return Err(ErebusIdError::Usage(format!(
                     "hw: index {seg:?} already ≥ 0x80000000"
@@ -102,8 +103,7 @@ pub fn run(args: &HwArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
                 Some(hex_resp) => {
                     let raw = hex::decode(super::strip_hex_prefix(hex_resp))
                         .map_err(|e| ErebusIdError::Usage(format!("response: invalid hex: {e}")))?;
-                    let mut device =
-                        LedgerTransport::new(Box::new(move |_| Ok(raw.clone())));
+                    let mut device = LedgerTransport::new(Box::new(move |_| Ok(raw.clone())));
                     let pk = HardwareWallet::get_public_key(&mut device, &indices)?;
                     Ok(serde_json::json!({
                         "path": path,
@@ -129,10 +129,7 @@ pub fn run(args: &HwArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
         } => {
             let indices = parse_bip32_path(path)?;
             let msg = std::fs::read(message_file).map_err(|e| {
-                ErebusIdError::Usage(format!(
-                    "cannot read {}: {e}",
-                    message_file.display()
-                ))
+                ErebusIdError::Usage(format!("cannot read {}: {e}", message_file.display()))
             })?;
             let apdu = encode_sign(&indices, &msg)?;
             let request = hex::encode(&apdu);
@@ -140,8 +137,7 @@ pub fn run(args: &HwArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
                 Some(hex_resp) => {
                     let raw = hex::decode(super::strip_hex_prefix(hex_resp))
                         .map_err(|e| ErebusIdError::Usage(format!("response: invalid hex: {e}")))?;
-                    let mut device =
-                        LedgerTransport::new(Box::new(move |_| Ok(raw.clone())));
+                    let mut device = LedgerTransport::new(Box::new(move |_| Ok(raw.clone())));
                     let sigma = HardwareWallet::sign_ed25519(&mut device, &indices, &msg)?;
                     Ok(serde_json::json!({
                         "path": path,
@@ -170,7 +166,13 @@ mod tests {
     fn bip32_path_parsing() {
         assert_eq!(
             parse_bip32_path("m/44'/501'/0'/0'/0'").unwrap(),
-            vec![0x8000_002C, 0x8000_01F5, 0x8000_0000, 0x8000_0000, 0x8000_0000]
+            vec![
+                0x8000_002C,
+                0x8000_01F5,
+                0x8000_0000,
+                0x8000_0000,
+                0x8000_0000
+            ]
         );
         assert!(parse_bip32_path("44'/501'/0'/0'/0'").is_err()); // no m/
         assert!(parse_bip32_path("m/44'/x'/0'/0'/0'").is_err());

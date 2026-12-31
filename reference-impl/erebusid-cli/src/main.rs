@@ -79,7 +79,7 @@ pub fn classify(err: &ErebusIdError) -> ProcessExitCode {
         ErebusIdError::Usage(_) => ProcessExitCode::Usage,
         ErebusIdError::KeyError(_) => ProcessExitCode::Crypto,
         ErebusIdError::ProofFailure(_) => ProcessExitCode::Crypto,
-        ErebusIdError::NullifierSeen { .. } => ProcessExitCode::Crypto,
+        ErebusIdError::NullifierSeen => ProcessExitCode::Crypto,
         ErebusIdError::WeightBelowThreshold => ProcessExitCode::Crypto,
         ErebusIdError::RegistryFull => ProcessExitCode::Crypto,
         ErebusIdError::Network(_) => ProcessExitCode::Network,
@@ -244,7 +244,10 @@ mod tests {
 
     #[test]
     fn classification_matches_contract_table() {
-        assert_eq!(classify(&ErebusIdError::Usage("bad".into())), ProcessExitCode::Usage);
+        assert_eq!(
+            classify(&ErebusIdError::Usage("bad".into())),
+            ProcessExitCode::Usage
+        );
         assert_eq!(
             classify(&ErebusIdError::KeyError("key".into())),
             ProcessExitCode::Crypto
@@ -253,8 +256,14 @@ mod tests {
             classify(&ErebusIdError::ProofFailure("proof".into())),
             ProcessExitCode::Crypto
         );
-        assert_eq!(classify(&ErebusIdError::NullifierSeen), ProcessExitCode::Crypto);
-        assert_eq!(classify(&ErebusIdError::WeightBelowThreshold), ProcessExitCode::Crypto);
+        assert_eq!(
+            classify(&ErebusIdError::NullifierSeen),
+            ProcessExitCode::Crypto
+        );
+        assert_eq!(
+            classify(&ErebusIdError::WeightBelowThreshold),
+            ProcessExitCode::Crypto
+        );
         assert_eq!(
             classify(&ErebusIdError::Network("dht".into())),
             ProcessExitCode::Network

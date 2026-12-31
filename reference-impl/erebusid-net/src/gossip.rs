@@ -45,7 +45,23 @@ pub struct RegistryAnnouncement {
     pub root: String,
     /// Sequence number the root is anchored at (`root_seq`, §7.3).
     pub seq: u64,
+    /// Reconciliation batch (EIP-0002 §5): the announcer's log tail,
+    /// lower-case hex, oldest first. `entries[0]` is the entry appended at
+    /// seq `base_seq`; together they rebuild `root` at `seq`. A lagging
+    /// replica adopts the batch ([`crate::registry::ContextRegistry::
+    /// adopt_tail`]) and converges instead of staying divergent — the
+    /// v1.0.2-review fix ("a nullifier could be accepted in two divergent
+    /// registries").
+    #[serde(default)]
+    pub entries: Vec<String>,
+    /// The seq `entries[0]` was appended at (0 when the batch is empty).
+    #[serde(default)]
+    pub base_seq: u64,
 }
+
+/// Max entries a batch may carry: the fixed 1024-byte cover frame fits
+/// 6 × 67-char hex entries plus the announcement JSON with margin (§10.2).
+pub const BATCH_MAX: usize = 6;
 
 impl RegistryAnnouncement {
     pub fn encode(&self) -> Result<Vec<u8>> {
@@ -55,9 +71,8 @@ impl RegistryAnnouncement {
     }
 
     pub fn decode(bytes: &[u8]) -> Result<RegistryAnnouncement> {
-        serde_json::from_slice(bytes).map_err(|e| {
-            erebusid_core::error::ErebusIdError::Usage(format!("announcement: {e}"))
-        })
+        serde_json::from_slice(bytes)
+            .map_err(|e| erebusid_core::error::ErebusIdError::Usage(format!("announcement: {e}")))
     }
 }
 
@@ -150,6 +165,8 @@ mod tests {
             node: "12D3KooW".into(),
             root: "00".repeat(32),
             seq: 7,
+            entries: vec!["aa".repeat(32), "bb".repeat(32)],
+            base_seq: 5,
         };
         let frame = padded_frame(&a).unwrap();
         assert_eq!(frame.len(), COVER_FRAME_SIZE);
@@ -170,7 +187,39 @@ mod tests {
             node: "x".into(),
             root: "00".repeat(32),
             seq: 0,
+            entries: Vec::new(),
+            base_seq: 0,
         };
         assert!(padded_frame(&a).is_err());
+    }
+
+    #[test]
+    fn batch_roundtrip_and_frame_limit() {
+        // A full BATCH_MAX batch fits the fixed cover frame (§10.2).
+        let mut entries = Vec::new();
+        for i in 0u8..BATCH_MAX as u8 {
+            entries.push(hex::encode([i; 32]));
+        }
+        let a = RegistryAnnouncement {
+            ctx: "erebus:voting:2027-fr".into(),
+            node: "12D3KooW".into(),
+            root: "11".repeat(32),
+            seq: BATCH_MAX as u64,
+            entries: entries.clone(),
+            base_seq: 0,
+        };
+        let frame = padded_frame(&a).unwrap();
+        assert_eq!(frame.len(), COVER_FRAME_SIZE);
+        let decoded = decode_frame(&frame).unwrap().unwrap();
+        assert_eq!(decoded.entries, entries);
+        assert_eq!(decoded.base_seq, 0);
+
+        // A grossly oversized batch does not fit → the frame builder
+        // refuses (never silently truncating the reconciliation batch).
+        let mut too_big = a.clone();
+        for i in 0u8..20 {
+            too_big.entries.push(hex::encode([i; 32]));
+        }
+        assert!(padded_frame(&too_big).is_err());
     }
 }

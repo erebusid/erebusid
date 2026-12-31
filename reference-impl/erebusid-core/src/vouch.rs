@@ -115,10 +115,7 @@ impl VouchAttestation {
             pk_attestor: sk_attestor.pk(),
             pk_candidate: request.pk_candidate,
             nonce: request.nonce,
-            sig: sk_attestor.sign(&attestation_message(
-                &request.pk_candidate,
-                &request.nonce,
-            )),
+            sig: sk_attestor.sign(&attestation_message(&request.pk_candidate, &request.nonce)),
         })
     }
 
@@ -150,10 +147,7 @@ pub fn check_vouch_threshold(
     }
     let mut valid_attestors: Vec<[u8; 32]> = Vec::new();
     for att in attestations {
-        if att.pk_candidate != request.pk_candidate
-            || att.nonce != request.nonce
-            || !att.verify()
-        {
+        if att.pk_candidate != request.pk_candidate || att.nonce != request.nonce || !att.verify() {
             continue; // replay for another key/nonce, or bad signature
         }
         if !valid_attestors.contains(&att.pk_attestor) {

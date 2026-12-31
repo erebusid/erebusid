@@ -1,0 +1,2 @@
+[01:52:37] ######## ghost_mode: groth16 setup (pot16_final.ptau) ########
+[01:52:37] snarkjs groth16 setup build/ghost_mode/ghost_mode.r1cs build/pot16_final.ptau build/ghost_mode/ghost_mode_final.zkey

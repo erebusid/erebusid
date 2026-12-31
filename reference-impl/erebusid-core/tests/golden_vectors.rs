@@ -43,7 +43,9 @@ fn hex32(v: &serde_json::Value, key: &str) -> [u8; 32] {
 }
 
 fn str_field<'a>(v: &'a serde_json::Value, key: &str) -> &'a str {
-    v[key].as_str().unwrap_or_else(|| panic!("missing field `{key}`"))
+    v[key]
+        .as_str()
+        .unwrap_or_else(|| panic!("missing field `{key}`"))
 }
 
 // ===========================================================================
@@ -53,7 +55,10 @@ fn str_field<'a>(v: &'a serde_json::Value, key: &str) -> &'a str {
 #[test]
 fn golden_master_key_pk_and_signature() {
     let keys = load_json("keys.json");
-    assert_eq!(str_field(&keys, "label"), "erebusid:test-vector:v1.0:master-key");
+    assert_eq!(
+        str_field(&keys, "label"),
+        "erebusid:test-vector:v1.0:master-key"
+    );
 
     let sk = hex32(&keys, "sk_master");
     assert_eq!(
@@ -75,12 +80,20 @@ fn golden_master_key_pk_and_signature() {
     let msg = b"erebus:test-vector:v1.0";
 
     // verify = TRUE, and the crate's own signature reproduces it (determinism).
-    assert_eq!(hex::encode(mk.sign(msg)), sigma_hex, "published sigma must be reproducible");
+    assert_eq!(
+        hex::encode(mk.sign(msg)),
+        sigma_hex,
+        "published sigma must be reproducible"
+    );
     assert!(verify_ed25519(&mk.pk(), msg, &sigma));
     assert!(sig_test["verify"].as_bool().unwrap());
 
     // A tampered message must fail.
-    assert!(!verify_ed25519(&mk.pk(), b"erebus:test-vector:v1.0-tampered", &sigma));
+    assert!(!verify_ed25519(
+        &mk.pk(),
+        b"erebus:test-vector:v1.0-tampered",
+        &sigma
+    ));
     let mut bad = sigma;
     bad[0] ^= 1;
     assert!(!verify_ed25519(&mk.pk(), msg, &bad));
@@ -96,7 +109,10 @@ fn golden_context_keys_and_nullifiers() {
     let keys = load_json("keys.json");
     let sk = hex32(&keys, "sk_master");
 
-    for entry in nul_json["context_keys"].as_array().expect("context_keys array") {
+    for entry in nul_json["context_keys"]
+        .as_array()
+        .expect("context_keys array")
+    {
         let ctx = str_field(entry, "ctx");
         let sk_ctx = hex32(entry, "sk_ctx");
         let nul = hex32(entry, "nullifier");
@@ -173,8 +189,9 @@ fn golden_pedersen_generators() {
     );
     // the published h lies on G1 and differs from g (nothing-up-my-sleeve)
     let h_json = load_json("commitments.json");
-    let h_commit = Commitment::from_uncompressed_hex(str_field(&h_json, "h_generator_uncompressed_hex"))
-        .expect("published h parses and is on-curve");
+    let h_commit =
+        Commitment::from_uncompressed_hex(str_field(&h_json, "h_generator_uncompressed_hex"))
+            .expect("published h parses and is on-curve");
     assert!(h_commit.is_on_curve());
     assert_ne!(h_commit.to_uncompressed_hex(), g1_serialize_hex(&g));
 }
@@ -227,7 +244,7 @@ fn golden_accumulator_roots() {
         .as_array()
         .expect("elements array")
         .iter()
-        .map(|v| hex32_value(v))
+        .map(hex32_value)
         .collect();
     assert_eq!(elements.len(), 4);
 
@@ -236,7 +253,11 @@ fn golden_accumulator_roots() {
     assert_eq!(MerkleAccumulator::new().root(), empty_root);
 
     let mut acc = MerkleAccumulator::new();
-    assert_eq!(acc.root(), empty_root, "empty root = SHA3-256(b\"erebusid:empty-root\")");
+    assert_eq!(
+        acc.root(),
+        empty_root,
+        "empty root = SHA3-256(b\"erebusid:empty-root\")"
+    );
     acc.add(&elements[0]).unwrap();
     assert_eq!(acc.root(), hex32(roots, "after_add_1"));
     acc.add(&elements[1]).unwrap();
@@ -252,7 +273,10 @@ fn golden_accumulator_roots() {
     assert_eq!(acc.root(), final_root);
     // tombstone semantics: identity_2 can never be re-added (§4.5)
     assert!(acc.is_revoked(&elements[1]));
-    assert!(matches!(acc.add(&elements[1]), Err(ErebusIdError::ProofFailure(_))));
+    assert!(matches!(
+        acc.add(&elements[1]),
+        Err(ErebusIdError::ProofFailure(_))
+    ));
 }
 
 fn hex32_value(v: &serde_json::Value) -> [u8; 32] {
@@ -270,7 +294,7 @@ fn golden_accumulator_membership_and_non_membership() {
         .as_array()
         .expect("elements array")
         .iter()
-        .map(|v| hex32_value(v))
+        .map(hex32_value)
         .collect();
     let roots = &a_json["roots"];
 
@@ -302,7 +326,10 @@ fn golden_accumulator_membership_and_non_membership() {
     // against the final root after it (§4.5: future proofs automatically fail).
     let proof_id2 = acc4.membership_proof(&elements[1]).unwrap();
     assert!(MerkleAccumulator::verify_membership(&proof_id2, &root4));
-    assert!(!MerkleAccumulator::verify_membership(&proof_id2, &final_root));
+    assert!(!MerkleAccumulator::verify_membership(
+        &proof_id2,
+        &final_root
+    ));
 }
 
 // ===========================================================================
@@ -330,7 +357,8 @@ fn golden_age_proof_cases() {
         // §5.1: the circuit constrains exactly this arithmetic
         assert_eq!(
             eligible,
-            current.saturating_sub(birthdate) >= threshold * erebusid_core::constants::SECONDS_PER_YEAR
+            current.saturating_sub(birthdate)
+                >= threshold * erebusid_core::constants::SECONDS_PER_YEAR
         );
         if current.saturating_sub(birthdate)
             == threshold * erebusid_core::constants::SECONDS_PER_YEAR
@@ -339,7 +367,10 @@ fn golden_age_proof_cases() {
             assert!(eligible, "the inclusive boundary is eligible");
         }
     }
-    assert_eq!(saw_boundary, 1, "exactly one case sits on the exact boundary");
+    assert_eq!(
+        saw_boundary, 1,
+        "exactly one case sits on the exact boundary"
+    );
 }
 
 // ===========================================================================

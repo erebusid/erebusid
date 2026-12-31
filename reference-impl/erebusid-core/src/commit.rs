@@ -123,8 +123,8 @@ impl Commitment {
 
     /// Parse from the vector serialization, re-checking the curve equation.
     pub fn from_uncompressed_hex(s: &str) -> Result<Commitment> {
-        let raw = hex::decode(s)
-            .map_err(|e| ErebusIdError::Usage(format!("bad commitment hex: {e}")))?;
+        let raw =
+            hex::decode(s).map_err(|e| ErebusIdError::Usage(format!("bad commitment hex: {e}")))?;
         Ok(Commitment(g1_deserialize(&raw)?))
     }
 

@@ -159,10 +159,7 @@ mod tests {
     #[test]
     fn tcp_endpoint_parses_ip4_and_ip6() {
         let ma4: libp2p::Multiaddr = "/ip4/10.0.0.1/tcp/4001".parse().unwrap();
-        assert_eq!(
-            tcp_endpoint(&ma4).unwrap().to_string(),
-            "10.0.0.1:4001"
-        );
+        assert_eq!(tcp_endpoint(&ma4).unwrap().to_string(), "10.0.0.1:4001");
         let ma6: libp2p::Multiaddr = "/ip6/2001:db8::1/tcp/4001".parse().unwrap();
         assert_eq!(
             tcp_endpoint(&ma6).unwrap().to_string(),

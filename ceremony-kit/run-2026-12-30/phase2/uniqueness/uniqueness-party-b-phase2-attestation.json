@@ -1,0 +1,11 @@
+{
+  "party": "Party B",
+  "phase": 2,
+  "circuit": "uniqueness",
+  "incoming_file": "uniqueness_party-a.zkey",
+  "incoming_sha256": "f3e703bada4dfabc6138944759de1f201a6f1eb3ced6b071d0b24f8472413c38",
+  "output_file": "uniqueness_party-b.zkey",
+  "output_sha256": "31349a9da07b2012838449e3642fe1c596cf51eb7bc1e7ee5e698d6c8d1b64b3",
+  "entropy_commitment_sha256": "22c77de6b1ed1d19c44bc7f5b7aca954d9d72aed40800ca559372176a9ada4ed",
+  "completed_at_unix": 1798615376
+}

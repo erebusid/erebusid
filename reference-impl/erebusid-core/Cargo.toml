@@ -1,6 +1,6 @@
 [package]
 name = "erebusid-core"
-version = "1.0.2"
+version = "1.1.0"
 edition = "2021"
 description = "Reference implementation of the ErebusID self-sovereign identity protocol (v1.0)"
 license = "Apache-2.0"
@@ -72,3 +72,13 @@ hw = []
 # §10.3 v2 — the published ML-DSA-65 implementation (`ml-dsa` 0.1, FIPS
 # 204) is likewise kept out of the wasm32 SDK build; the `v2-pq` feature
 # activates it.
+
+[dev-dependencies]
+# Property-based testing for the audit-preparation suite (blocker 3):
+# invariants of the accumulator, SMT, nullifier and registry paths are
+# checked against RANDOM cases, not only the published vectors.
+proptest = "1"
+# SHA-256 hash checks of the published ceremony vectors v1.1
+# (test-vectors/v1.1/manifest.json + ceremony_transcript.json) — RustCrypto,
+# same family as the sha3 dev used by the golden vectors.
+sha2 = "0.10"

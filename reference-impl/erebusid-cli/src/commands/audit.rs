@@ -77,7 +77,8 @@ pub fn run(args: &AuditArgs, ctx: &Ctx) -> Result<serde_json::Value> {
             issued_at,
         } => {
             let master = ctx.load_master_key()?;
-            let challenge = LivenessChallenge::new(master.pk(), *year, issued_at.unwrap_or_else(unix_now));
+            let challenge =
+                LivenessChallenge::new(master.pk(), *year, issued_at.unwrap_or_else(unix_now));
             let response = LivenessResponse::respond(&challenge, &master.seed())?;
 
             // Local replica of the per-context nullifier registry (§7.3):
@@ -91,8 +92,14 @@ pub fn run(args: &AuditArgs, ctx: &Ctx) -> Result<serde_json::Value> {
                     .map_err(|e| ErebusIdError::Usage(format!("registry file: {e}")))?;
                 for r in records {
                     // A duplicate in the replica file is the file's problem,
-                    // not a failed audit.
-                    let _ = registry_model.record(&r.ctx, r.nullifier, r.root);
+                    // not a failed audit (EIP-0002 §5). ANY OTHER error is
+                    // propagated — a corrupt replica must not silently
+                    // produce a false "live" verdict (EIP-0003 hardening).
+                    if let Err(e) = registry_model.record(&r.ctx, r.nullifier, r.root) {
+                        if !matches!(e, ErebusIdError::NullifierSeen) {
+                            return Err(e);
+                        }
+                    }
                 }
             }
 

@@ -1,0 +1,14 @@
+{
+ "authority": "drand — League of Entropy chain 8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce",
+ "round": 6772619,
+ "signature": "ad6decea84bd91a0a489487b7c38cbf37a4bf6807a9e180c214b97dc6d668d8d1606b1854b2d188f8227c0f86a0cbe26015703c8ff9c11d09f771c793793c2fc1a34aba26e2910a665bc3a5d0da7969ecea7fbad8ecb114c01e692ea3ead9c28",
+ "previous_signature": "90c1115980532e0e4d5064278af0a42b463e5ec51cf8d94712cd9e0c0e226341f60680825277d76058bf3a90f970ca48111069bfb3edb31e04f096b481cec525879bb33143a6ac908614dd880245df16e5dd60b6917388f7f92c4095520492c6",
+ "chain_hash": "8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce",
+ "primary_source": "https://drand.cloudflare.com/public/6772619",
+ "secondary_source": "https://api.drand.sh/8990e7a9aaed2ffed73dbd7092123d6f289930540d7651336225dc172e51b2ce/public/6772619",
+ "secondary_signature": "ad6decea84bd91a0a489487b7c38cbf37a4bf6807a9e180c214b97dc6d668d8d1606b1854b2d188f8227c0f86a0cbe26015703c8ff9c11d09f771c793793c2fc1a34aba26e2910a665bc3a5d0da7969ecea7fbad8ecb114c01e692ea3ead9c28",
+ "fetched_at_unix": 1798609641,
+ "beacon_input_for_snarkjs": "ad6decea84bd91a0a489487b7c38cbf37a4bf6807a9e180c214b97dc6d668d8d1606b1854b2d188f8227c0f86a0cbe26015703c8ff9c11d09f771c793793c2fc1a34aba26e2910a665bc3a5d0da7969ecea7fbad8ecb114c01e692ea3ead9c28",
+ "sha256_signature_hex": "8548bbda833d5148b1143300302d99531a9ff97f539fd1fdf54b8dc8031b2a1c",
+ "note": "The BLS signature against the published group key is verified by each party with the drand client (PROTOCOL.md §4); this record carries the full response for re-verification."
+}

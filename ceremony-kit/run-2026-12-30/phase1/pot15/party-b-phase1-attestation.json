@@ -1,0 +1,14 @@
+{
+  "party": "Party B",
+  "phase": 1,
+  "pot_size": 15,
+  "incoming_file": "pot15_party-a.ptau",
+  "incoming_sha256": "3b64e58ab1304253c2bf726ab9360016defa9e105d1f819fe32a7abd916679da",
+  "output_file": "pot15_party-b.ptau",
+  "output_sha256": "8328e17b17de64ca069a0e60e4f146703333e19b094f5c4a19a81949e46711d4",
+  "entropy_commitment_sha256": "28d7c26210021d852b5e2389046470a9c810bccba9db90d9a2eff78376d3139b",
+  "snarkjs": "snarkjs@0.7.4",
+  "host_note": "contribution performed on this party's machine; entropy generated and destroyed locally, never logged, never transmitted",
+  "completed_at_unix": 1798606791,
+  "coordinator_repair_note": "coordinator repair 2026-12-30: the snarkjs version string contained a stray newline+unknown appended by the kit script's version-capture pipeline (snarkjs exits 99 on --version; pipefail triggered the fallback INSIDE the JSON string). Normalized to the captured version; all hash fields are untouched and were re-validated after the repair. The script bug is fixed in ceremony-kit/party-phase1.sh."
+}

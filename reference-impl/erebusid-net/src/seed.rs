@@ -29,10 +29,7 @@ pub const SEED_NODES: &[&str] = &[
 /// current build cannot parse (e.g. DNS names when DNS resolution is not
 /// wired into the swarm — see the TODO in `node.rs`).
 pub fn seed_multiaddrs() -> Vec<libp2p::Multiaddr> {
-    SEED_NODES
-        .iter()
-        .filter_map(|s| s.parse().ok())
-        .collect()
+    SEED_NODES.iter().filter_map(|s| s.parse().ok()).collect()
 }
 
 #[cfg(test)]

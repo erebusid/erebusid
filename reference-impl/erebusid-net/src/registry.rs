@@ -15,8 +15,10 @@
 
 use std::collections::BTreeSet;
 
-use erebusid_core::accumulator::MerkleAccumulator;
+use erebusid_core::accumulator::PoseidonAccumulator;
 use erebusid_core::error::{ErebusIdError, Result};
+use erebusid_core::poseidon::fr_from_be32;
+use erebusid_core::smt::SparsePoseidonTree;
 use serde::{Deserialize, Serialize};
 
 /// Event: the nullifier for this context has already been registered —
@@ -50,12 +52,26 @@ pub struct SlashableOffense {
 ///
 /// Every replica replays the same public operation log and computes the
 /// same roots; the sequence number is the height of that log.
+///
+/// EIP-0006: BOTH views now use the §3.2 in-circuit primitive —
+/// the gossip root is a Poseidon Merkle accumulator ([`PoseidonAccumulator`],
+/// tagged leaf/node/empty encodings) and the in-circuit view is the Poseidon
+/// sparse tree. NO hash stand-in remains on the nullifier path: nullifier →
+/// registry → gossip root → circuit SMT root all speak the SAME Poseidon
+/// (circomlib 2.0.5 constants). The SHA3 `MerkleAccumulator` remains ONLY
+/// where the published vectors pin it (§3.5 revocation/sanctions witnesses,
+/// test-vectors v1.0 A.5).
 pub struct ContextRegistry {
     ctx: String,
-    acc: MerkleAccumulator,
+    /// EIP-0006: the §7.3 gossip view — a tagged-encoding Poseidon Merkle
+    /// accumulator (same primitive family as the in-circuit view below).
+    acc: PoseidonAccumulator,
     /// Seen nullifiers, in append order (the replica's own log).
     seen: Vec<[u8; 32]>,
     seq: u64,
+    /// EIP-0005: the in-circuit (Poseidon) view of `seen` — the tree the
+    /// submitted proofs anchor their `registryRoot` public against.
+    smt: SparsePoseidonTree,
 }
 
 impl ContextRegistry {
@@ -63,9 +79,10 @@ impl ContextRegistry {
     pub fn new(ctx: impl Into<String>) -> ContextRegistry {
         ContextRegistry {
             ctx: ctx.into(),
-            acc: MerkleAccumulator::new(),
+            acc: PoseidonAccumulator::new(),
             seen: Vec::new(),
             seq: 0,
+            smt: SparsePoseidonTree::new(),
         }
     }
 
@@ -83,10 +100,13 @@ impl ContextRegistry {
         if self.acc.contains(nullifier) {
             return Err(ErebusIdError::NullifierSeen);
         }
-        let root = self.acc.add(nullifier)?;
+        let root_fr = self.acc.add(nullifier)?;
         self.seen.push(*nullifier);
         self.seq += 1;
-        Ok(root)
+        // EIP-0005: keep the in-circuit view in lockstep (value 1 = seen).
+        self.smt.set(fr_from_be32(nullifier), 1.into());
+        let _ = root_fr;
+        Ok(self.acc.root())
     }
 
     /// Has this exact nullifier been seen in this registry?
@@ -105,9 +125,80 @@ impl ContextRegistry {
         (self.acc.root(), self.seq)
     }
 
+    /// EIP-0005: the CURRENT in-circuit (Poseidon SMT) registry root —
+    /// the root a freshly submitted uniqueness proof's `registryRoot`
+    /// public (publics[0]) must equal to be accepted as fresh.
+    pub fn smt_root(&self) -> [u8; 32] {
+        self.smt.root()
+    }
+
     /// All seen nullifiers, in append order (for snapshotting).
     pub fn seen_nullifiers(&self) -> &[[u8; 32]] {
         &self.seen
+    }
+
+    /// The last `count` entries of this replica's log, with the sequence
+    /// number the tail starts at — the reconciliation batch gossiped with
+    /// the announcement (EIP-0002 §5).
+    pub fn tail(&self, count: usize) -> (Vec<[u8; 32]>, u64) {
+        let start = self.seen.len().saturating_sub(count);
+        (self.seen[start..].to_vec(), start as u64)
+    }
+
+    /// Reconciliation (EIP-0002 §5 — the v1.0.2-review fix): adopt the
+    /// announced transcript tail. `entries` is the announcer's log starting
+    /// at `base_seq` (0-based append count); the local log is truncated
+    /// back to `base_seq` and the announced tail replayed on a SCRATCH
+    /// accumulator first. The rebuilt root must equal `expected_root` (and
+    /// the final seq must match) or NOTHING changes — a replica never
+    /// adopts a transcript it cannot verify. Returns Ok(true) when the
+    /// replica's state actually changed.
+    pub fn adopt_tail(
+        &mut self,
+        entries: &[[u8; 32]],
+        base_seq: u64,
+        expected_root: &[u8; 32],
+    ) -> Result<bool> {
+        if entries.is_empty() {
+            return Ok(false);
+        }
+        let base = base_seq as usize;
+        if base > self.seen.len() {
+            return Err(ErebusIdError::Usage(format!(
+                "reconciliation: batch starts at seq {base}, local log is {} — \
+                 gap too large, resnapshot from the DHT instead",
+                self.seen.len()
+            )));
+        }
+        let mut acc = PoseidonAccumulator::new();
+        let mut smt = SparsePoseidonTree::new();
+        let mut seen = Vec::with_capacity(base + entries.len());
+        for n in &self.seen[..base] {
+            acc.add(n)?;
+            smt.set(fr_from_be32(n), 1.into());
+            seen.push(*n);
+        }
+        for n in entries {
+            if acc.contains(n) {
+                return Err(ErebusIdError::NullifierSeen);
+            }
+            acc.add(n)?;
+            smt.set(fr_from_be32(n), 1.into());
+            seen.push(*n);
+        }
+        if acc.root() != *expected_root {
+            return Err(ErebusIdError::Usage(
+                "reconciliation: announced transcript does not rebuild the \
+                 announced root — rejected, local state unchanged"
+                    .to_string(),
+            ));
+        }
+        let changed = seen != self.seen;
+        self.acc = acc;
+        self.seen = seen;
+        self.seq = self.seen.len() as u64;
+        self.smt = smt;
+        Ok(changed)
     }
 
     /// Detect an equivocation against a received announcement: same seq,
@@ -199,10 +290,7 @@ mod tests {
         reg.record(&n2).unwrap();
         assert_eq!(reg.root_seq().1, 2);
         // Double-entry is rejected — §7.3.
-        assert!(matches!(
-            reg.record(&n1),
-            Err(ErebusIdError::NullifierSeen)
-        ));
+        assert!(matches!(reg.record(&n1), Err(ErebusIdError::NullifierSeen)));
         assert_eq!(reg.root_seq().1, 2, "append-only: rejects do not bump seq");
         assert!(reg.has_seen(&n1));
     }
@@ -219,7 +307,9 @@ mod tests {
         assert_eq!(offense.node, "nodeA");
         assert_eq!(offense.root_local, root);
         // Different seq → a lagging/leading node, not an offense.
-        assert!(reg.detect_equivocation("nodeA", &[0u8; 32], seq + 1).is_none());
+        assert!(reg
+            .detect_equivocation("nodeA", &[0u8; 32], seq + 1)
+            .is_none());
     }
 
     #[test]
@@ -231,5 +321,88 @@ mod tests {
         let rebuilt = snap.to_core().unwrap();
         assert_eq!(rebuilt.root(), reg.root());
         assert_eq!(rebuilt.root_seq().1, reg.root_seq().1);
+    }
+
+    /// EIP-0002 §5 — the partitioned-replica convergence: a lagging
+    /// replica adopts the announced tail and ends at the SAME root and
+    /// seq, so the same nullifier can no longer be accepted in two
+    /// divergent registries (the v1.0.2-review fix).
+    #[test]
+    fn lagging_replica_converges_via_adopt_tail() {
+        let mut ahead = ContextRegistry::new("ctx");
+        ahead.record(&[1u8; 32]).unwrap();
+        ahead.record(&[2u8; 32]).unwrap();
+        ahead.record(&[3u8; 32]).unwrap();
+        let (root_a, seq_a) = ahead.root_seq();
+        let (batch, base) = ahead.tail(2);
+        assert_eq!(base, 1, "tail of 2 starts at seq 1");
+
+        // The partitioned replica only saw entry 1.
+        let mut lagging = ContextRegistry::new("ctx");
+        lagging.record(&[1u8; 32]).unwrap();
+        assert_eq!(lagging.root_seq().1, 1);
+
+        assert!(lagging.adopt_tail(&batch, base, &root_a).unwrap());
+        assert_eq!(lagging.root_seq(), (root_a, seq_a), "converged");
+        // Same double-entry protection after adoption:
+        assert!(matches!(
+            lagging.record(&[3u8; 32]),
+            Err(ErebusIdError::NullifierSeen)
+        ));
+    }
+
+    /// A batch that does NOT rebuild the announced root is rejected and
+    /// the replica's state is untouched (fail-closed reconciliation).
+    #[test]
+    fn adopt_tail_rejects_unverifiable_transcripts() {
+        let mut src = ContextRegistry::new("ctx");
+        src.record(&[1u8; 32]).unwrap();
+        src.record(&[2u8; 32]).unwrap();
+        let (root, _) = src.root_seq();
+        let (batch, base) = src.tail(2);
+
+        let mut victim = ContextRegistry::new("ctx");
+        victim.record(&[1u8; 32]).unwrap();
+        let before = victim.root_seq();
+
+        // Wrong root → rejected.
+        let err = victim.adopt_tail(&batch, base, &[0u8; 32]).unwrap_err();
+        assert!(matches!(err, ErebusIdError::Usage(_)));
+        assert_eq!(victim.root_seq(), before, "state unchanged on rejection");
+
+        // Gap too large (batch starts beyond the local log) → rejected.
+        let err2 = victim.adopt_tail(&batch, base + 10, &root).unwrap_err();
+        assert!(matches!(err2, ErebusIdError::Usage(_)));
+        assert_eq!(victim.root_seq(), before);
+
+        // Correct root at the right base → adopted.
+        assert!(victim.adopt_tail(&batch, base, &root).unwrap());
+        assert_eq!(victim.root_seq(), (root, 2));
+    }
+
+    /// Replaying a batch containing a nullifier the replica already holds
+    /// (in the overlapping prefix or the batch itself) fails closed.
+    #[test]
+    fn adopt_tail_rejects_duplicate_nullifiers() {
+        let mut src = ContextRegistry::new("ctx");
+        src.record(&[1u8; 32]).unwrap();
+        src.record(&[2u8; 32]).unwrap();
+        let (root, _) = src.root_seq();
+
+        let mut victim = ContextRegistry::new("ctx");
+        victim.record(&[9u8; 32]).unwrap();
+        // base_seq 0 + verified root: a full, honest overwrite — adopted.
+        assert!(victim
+            .adopt_tail(&[[1u8; 32], [2u8; 32]], 0, &root)
+            .unwrap());
+        assert_eq!(victim.root_seq(), (root, 2));
+        // A batch containing the same nullifier TWICE fails closed.
+        let mut other = ContextRegistry::new("ctx");
+        other.record(&[3u8; 32]).unwrap();
+        let (root3, _) = other.root_seq();
+        assert!(matches!(
+            other.adopt_tail(&[[1u8; 32], [1u8; 32]], 1, &root3),
+            Err(ErebusIdError::NullifierSeen)
+        ));
     }
 }

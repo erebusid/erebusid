@@ -100,7 +100,10 @@ pub struct LivenessResponse {
 
 impl LivenessResponse {
     /// Produce the response for a challenge (holder side).
-    pub fn respond(challenge: &LivenessChallenge, sk_master: &[u8; 32]) -> Result<LivenessResponse> {
+    pub fn respond(
+        challenge: &LivenessChallenge,
+        sk_master: &[u8; 32],
+    ) -> Result<LivenessResponse> {
         challenge.validate()?;
         Ok(LivenessResponse {
             subject_pk: challenge.subject_pk,
@@ -261,8 +264,9 @@ mod tests {
     /// the published master key (`erebus:audit:liveness-2026`).
     #[test]
     fn audit_context_matches_golden_vector() {
-        let golden = hex::decode("ed6fa4dcfe787a244fb568a86214be72a1bb966b7ca90b8fccb63b5eeb24c634")
-            .unwrap();
+        let golden =
+            hex::decode("ed6fa4dcfe787a244fb568a86214be72a1bb966b7ca90b8fccb63b5eeb24c634")
+                .unwrap();
         let mut gsk = [0u8; 32];
         gsk.copy_from_slice(&golden);
         assert_eq!(
@@ -298,7 +302,10 @@ mod tests {
         )
         .unwrap();
         match &outcome {
-            AuditOutcome::Live { nullifier, record_seq } => {
+            AuditOutcome::Live {
+                nullifier,
+                record_seq,
+            } => {
                 assert_eq!(*nullifier, response.nullifier);
                 assert_eq!(*record_seq, 0);
             }
@@ -317,12 +324,13 @@ mod tests {
         let subject = mk(0x62);
         let attestor = mk(0x63);
         let mut graph = AttestationGraph::new();
-        graph.add_attestation(Attestation {
-            attestor: attestor.pk(),
-            candidate: subject.pk(),
-            nonce: [0u8; 32],
-        })
-        .unwrap();
+        graph
+            .add_attestation(Attestation {
+                attestor: attestor.pk(),
+                candidate: subject.pk(),
+                nonce: [0u8; 32],
+            })
+            .unwrap();
 
         let challenge = LivenessChallenge::new(subject.pk(), 2026, 1_800_000_000);
         // The subject answers the 2025 audit against the 2026 challenge —

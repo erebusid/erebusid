@@ -106,7 +106,11 @@ fn registry_nullifiers_vector_a3() {
         nks.push(nk);
     }
     let unique: std::collections::HashSet<_> = nks.iter().collect();
-    assert_eq!(unique.len(), REGISTRY_SKS.len(), "nullifiers must be unique per identity");
+    assert_eq!(
+        unique.len(),
+        REGISTRY_SKS.len(),
+        "nullifiers must be unique per identity"
+    );
 }
 
 #[test]
@@ -114,12 +118,20 @@ fn signature_vector_a1() {
     let mk = MasterKey::from_seed(&sk_master());
     let message = b"erebus:test-vector:v1.0";
     let sigma = mk.sign(message);
-    assert!(erebusid_core::keys::verify_ed25519(&mk.pk(), message, &sigma));
+    assert!(erebusid_core::keys::verify_ed25519(
+        &mk.pk(),
+        message,
+        &sigma
+    ));
     // SDK path — and a tampered message must fail verification.
-    assert!(erebusid_sdk::verify_ed25519(&PK_MASTER, message, &hex::encode(sigma)));
+    assert!(erebusid_sdk::verify_ed25519(
+        PK_MASTER,
+        message,
+        &hex::encode(sigma)
+    ));
     let tampered: Vec<u8> = message.iter().map(|b| b ^ 1).collect();
     assert!(!erebusid_sdk::verify_ed25519(
-        &PK_MASTER,
+        PK_MASTER,
         &tampered,
         &hex::encode(sigma)
     ));
@@ -129,9 +141,10 @@ fn signature_vector_a1() {
 #[cfg(target_arch = "wasm32")]
 fn sdk_derive_functions_match_core() {
     for (ctx, sk_ctx, nullifier) in CONTEXTS {
-        let key_out: serde_json::Value =
-            serde_wasm_bindgen::from_value(erebusid_sdk::derive_context_key(SK_MASTER, ctx).unwrap())
-                .unwrap();
+        let key_out: serde_json::Value = serde_wasm_bindgen::from_value(
+            erebusid_sdk::derive_context_key(SK_MASTER, ctx).unwrap(),
+        )
+        .unwrap();
         assert_eq!(key_out["skCtx"], *sk_ctx);
         let null_out: serde_json::Value =
             serde_wasm_bindgen::from_value(erebusid_sdk::derive_nullifier(SK_MASTER, ctx).unwrap())
@@ -145,14 +158,16 @@ fn sdk_derive_functions_match_core() {
 fn sdk_commit_matches_core_and_is_on_curve() {
     let r = fr_from_be_bytes_mod(&[7u8; 32]);
     let c = Commitment::commit(42, r);
-    let out: serde_json::Value = serde_wasm_bindgen::from_value(
-        erebusid_sdk::commit(42, &hex::encode([7u8; 32])).unwrap(),
-    )
-    .unwrap();
+    let out: serde_json::Value =
+        serde_wasm_bindgen::from_value(erebusid_sdk::commit(42, &hex::encode([7u8; 32])).unwrap())
+            .unwrap();
     assert_eq!(out["commitment"], c.to_uncompressed_hex());
     assert_eq!(out["onCurve"], true);
     // Binding: a different opening must not verify — the SDK never fakes.
-    assert_ne!(out["commitment"], Commitment::commit(43, r).to_uncompressed_hex());
+    assert_ne!(
+        out["commitment"],
+        Commitment::commit(43, r).to_uncompressed_hex()
+    );
 }
 
 /// Vectors A.5 — the five golden accumulator roots (adds of identity_1..4
@@ -181,10 +196,9 @@ fn accumulator_roots_vector_a5() {
     let expected_empty = "f7872b9e3356d4a9edd7cd36ebd46e9c14d82198ee3a1fc101ba08d428c7b00f";
 
     // Empty root (A.5) — via the SDK fold with no leaves.
-    let empty: serde_json::Value = serde_wasm_bindgen::from_value(
-        erebusid_sdk::accumulator_root_from_leaves(vec![]).unwrap(),
-    )
-    .unwrap();
+    let empty: serde_json::Value =
+        serde_wasm_bindgen::from_value(erebusid_sdk::accumulator_root_from_leaves(vec![]).unwrap())
+            .unwrap();
     assert_eq!(empty["root"], expected_empty);
 
     let mut acc = MerkleAccumulator::new();
@@ -218,7 +232,10 @@ fn accumulator_roots_vector_a5() {
     let proof = acc.membership_proof(&nullifiers[0]).unwrap();
     assert!(MerkleAccumulator::verify_membership(&proof, &acc.root()));
     let nm = acc.non_membership_proof(&nullifiers[1]);
-    assert!(!MerkleAccumulator::verify_non_membership(&nm), "tombstoned element");
+    assert!(
+        !MerkleAccumulator::verify_non_membership(&nm),
+        "tombstoned element"
+    );
 }
 
 #[test]

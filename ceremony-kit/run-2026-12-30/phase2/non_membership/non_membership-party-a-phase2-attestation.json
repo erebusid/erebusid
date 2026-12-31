@@ -1,0 +1,11 @@
+{
+  "party": "Party A",
+  "phase": 2,
+  "circuit": "non_membership",
+  "incoming_file": "non_membership_0000.zkey",
+  "incoming_sha256": "993ad731e0bc57d3a390014193414e08e19f69e8559865b18a7080afdbe52e3e",
+  "output_file": "non_membership_party-a.zkey",
+  "output_sha256": "51497fb5934a36276b4c4437520bd9c43ffc295b149d9511300cf53b0aa03b4a",
+  "entropy_commitment_sha256": "e7525cbef1657bbe4a65eeb3019b6b98682bbeffa608aa0eb410ea375a3872c8",
+  "completed_at_unix": 1798615703
+}

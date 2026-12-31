@@ -1,0 +1,11 @@
+{
+  "party": "Party A",
+  "phase": 2,
+  "circuit": "age_proof",
+  "incoming_file": "age_proof_0000.zkey",
+  "incoming_sha256": "ff8433a1800288eeba864c47ebb28728d23db9c753a0b05ee1ded74e39978cf9",
+  "output_file": "age_proof_party-a.zkey",
+  "output_sha256": "6f26abecb948f38269a34ec9be808ebd3ea86924adc81db43a1c429f60ed80c3",
+  "entropy_commitment_sha256": "b5d6bab4cd1d387eb8c406d4f4befe7eefe5afa0130ff28f01aa031a9e41a224",
+  "completed_at_unix": 1798615200
+}

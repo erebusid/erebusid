@@ -430,7 +430,10 @@ mod tests {
             g.add_attestation(att(20, 30 + k)).unwrap();
         }
         let anomalous = g.anomalous_attestors();
-        assert!(anomalous.contains(&key(20)), "the 7-vouch attestor must be flagged");
+        assert!(
+            anomalous.contains(&key(20)),
+            "the 7-vouch attestor must be flagged"
+        );
         assert!(!anomalous.contains(&key(0)));
         assert!((g.cluster_discount(&key(20)) - 0.5).abs() < 1e-9);
         // discounted marginal contribution: W(X's candidate) < W(normal candidate)

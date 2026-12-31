@@ -4,7 +4,7 @@
 //! 1.  sk_master ← random(32)
 //! 2.  pk_master ← Ed25519_public(sk_master)
 //! 3.  pq_blob   ← HybridKEM_Encapsulate(pk_master)   // §10.3 integration point
-//! 4.  identity  ← { pk_master, pq_blob, version: 1 }
+//! 4.  identity  ← { pk_master, pq_blob, version: 2, id_commit }
 //! 5.  sk_master is stored ONLY by the holder (cold storage, §11)
 //! ```
 //!
@@ -18,8 +18,8 @@ use super::Ctx;
 
 use clap::Args;
 use erebusid_core::error::{ErebusIdError, Result};
-use zeroize::Zeroize;
 use erebusid_core::keys::Identity;
+use zeroize::Zeroize;
 
 #[derive(Args, Debug)]
 pub struct InitArgs {
@@ -41,7 +41,10 @@ pub fn run(args: &InitArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
     let identity = Identity {
         pk_master: master.pk(),
         pq_blob: None, // §10.3 integration point; never faked
-        version: 1,
+        version: 2,
+        // EIP-0003 §1: the enrollment record carries the identity's
+        // public ZK commitment (1:1 with this master key).
+        id_commit: erebusid_core::keys::id_commit_be32(&sk_master),
     };
 
     // Step 5 — the key file, holder-only, permissions 0600.
@@ -55,6 +58,7 @@ pub fn run(args: &InitArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
     Ok(serde_json::json!({
         "pk_master": hex::encode(identity.pk_master),
         "identity_version": identity.version,
+        "id_commit": hex::encode(identity.id_commit),
         "pq_envelope_present": identity.pq_blob.is_some(),
         "key_file": args.key_file.display().to_string(),
         "warning": COLD_STORAGE_WARNING,

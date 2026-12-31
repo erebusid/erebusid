@@ -100,8 +100,8 @@ fn internal(e: impl std::fmt::Display) -> ErebusIdError {
 pub fn mldsa65_keypair<R: RngCore + CryptoRng>(rng: &mut R) -> Result<(Vec<u8>, Vec<u8>)> {
     let mut seed_bytes = [0u8; 32];
     rng.fill_bytes(&mut seed_bytes);
-    let seed = ml_dsa::Seed::try_from(&seed_bytes[..])
-        .map_err(|_| key_err("internal: seed encoding"))?;
+    let seed =
+        ml_dsa::Seed::try_from(&seed_bytes[..]).map_err(|_| key_err("internal: seed encoding"))?;
     let sk = SigningKey::<MlDsa65>::from_seed(&seed);
     let vk = sk.expanded_key().verifying_key().encode();
     #[allow(deprecated)]
@@ -118,8 +118,9 @@ pub fn mldsa65_keypair<R: RngCore + CryptoRng>(rng: &mut R) -> Result<(Vec<u8>, 
 /// (RFC-style domain separation is carried by the transcript tags
 /// themselves, e.g. `b"erebus:rotate"` — see [`crate::rotation`]).
 pub fn mldsa65_sign(sk: &[u8], msg: &[u8]) -> Result<Vec<u8>> {
-    let enc = ExpandedSigningKeyBytes::<MlDsa65>::try_from(sk)
-        .map_err(|_| ErebusIdError::Usage(format!("ML-DSA-65 sk must be {MLDSA65_SK_BYTES} bytes")))?;
+    let enc = ExpandedSigningKeyBytes::<MlDsa65>::try_from(sk).map_err(|_| {
+        ErebusIdError::Usage(format!("ML-DSA-65 sk must be {MLDSA65_SK_BYTES} bytes"))
+    })?;
     #[allow(deprecated)]
     let expanded = ExpandedSigningKey::<MlDsa65>::from_expanded(&enc);
     use ml_dsa::Signer;
@@ -141,7 +142,9 @@ pub fn mldsa65_verify(vk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
         return false;
     };
     use ml_dsa::Verifier;
-    VerifyingKey::<MlDsa65>::decode(&enc_vk).verify(msg, &sigma).is_ok()
+    VerifyingKey::<MlDsa65>::decode(&enc_vk)
+        .verify(msg, &sigma)
+        .is_ok()
 }
 
 // ---------------------------------------------------------------------------
@@ -327,7 +330,7 @@ mod tests {
         assert!(!mldsa65_verify(&vk, msg, &bad));
         assert!(!mldsa65_verify(&vk, msg, &sig[..100])); // malformed signature
         assert!(!mldsa65_verify(&vk[..1951], msg, &sig)); // malformed vk
-        // A different key does not verify the signature.
+                                                          // A different key does not verify the signature.
         let (vk2, _sk2) = test_vk_sk();
         assert!(!mldsa65_verify(&vk2, msg, &sig));
     }
@@ -363,15 +366,20 @@ mod tests {
         let parsed: PqEnvelopeV2Blob =
             serde_json::from_slice(&blob).expect("v2 pq_blob is serde-serialized");
         assert_eq!(parsed.version, 2);
-        assert_eq!(hex::decode(&parsed.ek).unwrap().len(), pq::KYBER_PUBLICKEYBYTES);
-        assert_eq!(hex::decode(&parsed.ct).unwrap().len(), pq::KYBER_CIPHERTEXTBYTES);
+        assert_eq!(
+            hex::decode(&parsed.ek).unwrap().len(),
+            pq::KYBER_PUBLICKEYBYTES
+        );
+        assert_eq!(
+            hex::decode(&parsed.ct).unwrap().len(),
+            pq::KYBER_CIPHERTEXTBYTES
+        );
         assert_eq!(hex::decode(&parsed.nonce).unwrap().len(), 32);
 
         // open_envelope_v2 == the combiner over the escrowed material.
         let ct_bytes = hex::decode(&parsed.ct).unwrap();
         let escrowed_ss = pq::decapsulate_ct(&ct_bytes, &kem_sk).unwrap();
-        let rederived =
-            open_envelope_v2(&vk, &ct_bytes, &kem_sk).unwrap();
+        let rederived = open_envelope_v2(&vk, &ct_bytes, &kem_sk).unwrap();
         assert_eq!(rederived, combined);
         assert_eq!(
             rederived,

@@ -1,142 +1,80 @@
 pragma circom 2.0.0;
 
 // ===========================================================================
-// non_revocation.circom — §3.5 / §4.5 (ErebusID v1.0)
-// Statement: ZK{ "pk ∉ revocation accumulator" } — revocation without a
-// list. There is no CRL to steal, no revocation database to breach: the
-// accumulator is a single public value replicated everywhere, and all
-// future proofs automatically fail once a key is accumulated.
+// non_revocation.circom — §3.5 / §4.5 (ErebusID v1.0, EIP-0002 + EIP-0003,
+// vectors-1.2.0)
+// Statement: ZK{ "THE enrolled identity behind this session is not in the
+// revocation accumulator" } — revocation without a registry of who checked
+// in, and without revealing who is proving.
 // ===========================================================================
 //
-// APPENDIX A.0 DEVIATION NOTE (normative): the published test vectors hash
-// with SHA3-256 out of circuit (stand-in for the Poseidon instance P(x);
-// see manifest.json). In-circuit hashing IS Poseidon over the BLS12-381
-// scalar field per §3.2; the revocation accumulator leaf is
-// leaf(pk) = Poseidon(pk, TAG). Poseidon constants frozen before Genesis.
+// EIP-0002: the revocation accumulator is the sparse Poseidon tree;
+// revokeLeaf = P(pkMaster, 333); the proof shows the leaf's slot (low 48
+// bits) is EMPTY under the published root.
 //
-// CONSTRAINT RULES (build requirements — at most ONE product of two signals
-// per constraint; flags combined pairwise via intermediate signals).
+// EIP-0003 (this build's binding fix): the EIP-0002 leaf was keyed by
+// pkMaster with pkMaster an UNBOUND secret — a revoked identity could
+// present any other pkMaster and pass. The leaf is now
+// revokeLeaf = P(idCommit, 333) with idCommit = P(idSecret, 555) bound
+// in-circuit to the identity registry (public idRoot). The session tag is
+// the EIP-0003 scoped, non-enumerable one.
+//
+// UNLINKABILITY: idSecret is a SECRET input; the revocation leaf never
+// leaves the circuit; the session tag is fresh per (verifier, nonce) and
+// enumerable by no one.
+//
+// HONEST STATUS: COMPILED — see build/ (circom 2.1.9, --prime bls12381);
+// Groth16 parameters from the reference dev ceremony (ceremony.sh); the
+// production multi-party ceremony (§3.2) replaces them before production.
 
-// ---------------------------------------------------------------------------
-// HONEST STATUS — read before trusting anything below:
-//   * NOT YET COMPILED. circom is not bundled in the environment where this
-//     file was authored; no source in circuits/ has passed through the
-//     Circom 2 compiler. Treat every template as reviewable prose, not as a
-//     proven R1CS, until someone compiles it and publishes the build.
-//   * The Groth16 trusted-setup ceremony (§3.2) is PENDING. No proving key,
-//     verification key, or ceremony transcript exists; nothing here can
-//     produce or verify a live proof. Every Rust integration point fails
-//     closed with CircuitUnavailable (§10.4) — no pass is ever faked.
-//   * The final circuit source will be FROZEN via the frozen-circuits
-//     registry (§10.4) once the ceremony fixes the primitives (Poseidon
-//     constants, tag values). Until that freeze this file is a skeleton,
-//     not a commitment.
-// ---------------------------------------------------------------------------
-
-include "circomlib/poseidon.circom";
-include "circomlib/comparators.circom";
-include "circomlib/bitify.circom";
+include "deps/erebusid_smt.circom";
 
 
-/// In-circuit revocation-accumulator leaf tag (§4.5 out-of-circuit tag:
-/// b"erebus:revoke"; the numeric field tag is frozen before Genesis).
-
-/// The revocation accumulator leaf for a key: Poseidon(pk, TAG).
-template RevokeLeaf() {
-    signal input pk;
-    signal output leaf;
-    component h = Poseidon(2);
-    h.inputs[0] <== pk;
-    h.inputs[1] <== 333;
-    leaf <== h.out;
-}
-
-/// Canonical membership (identical copy — see non_membership.circom; a
-/// file containing `main` cannot be included, so the reference layout
-/// keeps every circuit standalone-compilable).
-template SparseMerkleMembership(depth) {
-    signal input root;
-    signal input leaf;
-    signal input indexBits[depth];
-    signal input siblings[depth];
-    signal output valid;
-
-    signal acc[depth + 1];
-    signal branchL[depth];
-    signal branchR[depth];
-    component h[depth];
-
-    acc[0] <== leaf;
-    for (var i = 0; i < depth; i++) {
-        // Single-product branch selection (constraint rule).
-        branchL[i] <== acc[i] + indexBits[i] * (siblings[i] - acc[i]);
-        branchR[i] <== siblings[i] + indexBits[i] * (acc[i] - siblings[i]);
-        h[i] = Poseidon(2);
-        h[i].inputs[0] <== branchL[i];
-        h[i].inputs[1] <== branchR[i];
-        acc[i + 1] <== h[i].out;
-    }
-
-    component eq = IsEqual();
-    eq.in[0] <== acc[depth];
-    eq.in[1] <== root;
-    valid <== eq.out;
-}
-
-/// Canonical non-membership (identical copy — see non_membership.circom).
-template SparseMerkleNonMembership(depth) {
-    signal input root;
-    signal input element;
-    signal input indexBits[depth];
-    signal input siblings[depth];
-    signal input leafValue;
-    signal output valid;
-
-    component iz = IsZero();
-    iz.in <== leafValue;
-
-    component mem = SparseMerkleMembership(depth);
-    mem.root <== root;
-    mem.leaf <== leafValue;
-    for (var i = 0; i < depth; i++) {
-        mem.indexBits[i] <== indexBits[i];
-        mem.siblings[i] <== siblings[i];
-    }
-
-    signal pairValid;
-    pairValid <== iz.out * mem.valid;
-    valid <== pairValid;
-}
-
-/// §3.5 / §4.5 main: prove the holder's key is NOT in the revocation
-/// accumulator at the published root.
 template NonRevocationMain() {
-    // public
-    signal input accRoot;           // current revocation accumulator root
-    signal input pk;                // the key proven un-revoked
-    // private
-    signal input siblings[32];
-    signal input leafValue;         // the slot value (must be empty)
+    // Public: the current revocation-accumulator root, the fresh session
+    // tag and the identity-registry root.
+    signal input accRoot;    // public: the revocation accumulator root
+    signal input sessionTag; // public: P(idSecret, sessionScope)
+    signal input idRoot;     // public: the identity-registry root
 
-    signal output valid;
+    // Secret: the identity secret and its witnesses, the verifier's
+    // session material, the revocation path.
+    signal input idSecret;        // secret: P(Fr(skMaster), 444)
+    signal input siblingsId[48];  // secret: identity-registry path
+    signal input verifierPk;      // secret in the proof (public knowledge)
+    signal input verifierNonce;   // secret in the proof (public challenge)
+    signal input siblings[48];    // secret: non-revocation path
 
-    component leaf = RevokeLeaf();
-    leaf.pk <== pk;
-
-    // The leaf slot for pk's index must be empty and must open to accRoot.
-    component idx = Num2Bits(32);
-    idx.in <== leaf.leaf;           // tree index derived from the leaf hash
-
-    component nm = SparseMerkleNonMembership(32);
-    nm.root <== accRoot;
-    nm.element <== leaf.leaf;
-    for (var i = 0; i < 32; i++) {
-        nm.indexBits[i] <== idx.out[i];
-        nm.siblings[i] <== siblings[i];
+    // --- identity binding (EIP-0003 §1) ---
+    component idc = IdCommitment();
+    idc.idSecret <== idSecret;
+    component mem = SmtMembership(48);
+    mem.root <== idRoot;
+    mem.key <== idc.idCommit;
+    mem.leaf <== 1;
+    for (var i = 0; i < 48; i++) {
+        mem.siblings[i] <== siblingsId[i];
     }
-    nm.leafValue <== leafValue;
 
-    valid <== nm.valid;
+    // --- session binding (EIP-0003 §2) ---
+    component sb = ScopedSession();
+    sb.idSecret <== idSecret;
+    sb.verifierPk <== verifierPk;
+    sb.verifierNonce <== verifierNonce;
+    sb.sessionTag === sessionTag;
+
+    // The revocation leaf, keyed by the bound identity commitment.
+    component leaf = ErebusPoseidon(2);
+    leaf.inputs[0] <== idc.idCommit;
+    leaf.inputs[1] <== 333; // ZK_TAG_REVOKE_LEAF (frozen, EIP-0002 §2)
+
+    // Non-membership: the leaf's slot is EMPTY under the published root.
+    component smt = SmtNonMembership(48);
+    smt.root <== accRoot;
+    smt.key <== leaf.out;
+    for (var i = 0; i < 48; i++) {
+        smt.siblings[i] <== siblings[i];
+    }
 }
 
-component main {public [accRoot, pk]} = NonRevocationMain();
+component main {public [accRoot, sessionTag, idRoot]} = NonRevocationMain();

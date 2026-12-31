@@ -1,0 +1,11 @@
+{
+  "party": "Party C",
+  "phase": 2,
+  "circuit": "ghost_mode",
+  "incoming_file": "ghost_mode_party-b.zkey",
+  "incoming_sha256": "7fe17a987713d6b4ad5bfd5cee4f50aa3b3a5b27a4c2c14a5127142e1508d7aa",
+  "output_file": "ghost_mode_party-c.zkey",
+  "output_sha256": "09608af190cb015c16753a07877a580734654b0818f48cf8c713bf6af78cbbe5",
+  "entropy_commitment_sha256": "5979fac43c948b731606df6322ad199ba43522bd02bbb9cd74c8f4e717a4e06f",
+  "completed_at_unix": 1798617187
+}

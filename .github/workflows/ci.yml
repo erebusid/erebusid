@@ -1,0 +1,144 @@
+name: CI
+
+# Continuous integration — the blocker-4 work item: every push runs the
+# FULL reference test suite (locked dependencies, pinned toolchain from
+# reference-impl/rust-toolchain.toml), the lint gates, and a ZK smoke
+# test that compiles a reference circuit and proves/verifies a REAL
+# Groth16 proof on the runner, so a broken parameter pipeline can never
+# merge unnoticed.
+#
+# Reproducibility contract:
+#   * `cargo --locked` — builds come from the committed Cargo.lock only;
+#   * the toolchain is pinned by rust-toolchain.toml (rustup installs it);
+#   * circuit deps are pinned exact (circuits/package.json: circomlib
+#     2.0.5, snarkjs 0.7.4) and circom 2.1.9 is the fixed compiler release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: fmt + clippy (all features, deny warnings)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference-impl
+    steps:
+      - uses: actions/checkout@v4
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --workspace --all-features --all-targets -- -D warnings
+
+  test:
+    name: Test (locked, all features)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference-impl
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lockfile guard — no dependency may drift
+        run: cargo metadata --locked --format-version 1 > /dev/null
+      - name: Full suite (golden vectors + fuzz corpus + property tests)
+        run: cargo test --workspace --all-features --locked
+
+  zk-smoke:
+    name: ZK pipeline smoke (age_proof: build → ceremony → prove → verify)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pin circom 2.1.9
+        run: |
+          curl -sSL -o /usr/local/bin/circom \
+            https://github.com/iden3/circom/releases/download/v2.1.9/circom-linux-amd64
+          chmod +x /usr/local/bin/circom
+          circom --version
+      - name: Pin the circuit dependency tree (exact versions)
+        working-directory: circuits
+        run: npm ci
+      - name: Put the pinned snarkjs on PATH
+        working-directory: circuits
+        run: echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Compile the reference circuits
+        working-directory: circuits
+        run: bash build.sh
+      - name: Single-circuit parameter smoke (pot10)
+        working-directory: circuits
+        run: bash ceremony.sh age_proof
+      - name: Prove and verify a REAL proof, then verify in pure Rust
+        working-directory: circuits
+        run: bash demo.sh age_proof
+      - name: The verifier accepts the real proof and rejects tampering
+        working-directory: reference-impl
+        run: |
+          cargo test -p erebusid-core --all-features --locked \
+            --test fuzz_groth16 --test golden_vectors
+
+  audit-pack:
+    name: Audit-preparation suite (mutation fuzz + property invariants)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference-impl
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mutation-fuzz corpus + property invariants (deterministic seeds)
+        run: |
+          cargo test -p erebusid-core --all-features --locked \
+            --test fuzz_groth16 --test property_invariants
+          cargo test -p erebusid-net --all-features --locked \
+            --test property_registry
+      - name: Network parser fuzzing (gossip frames, DHT records, submissions)
+        run: |
+          cargo test -p erebusid-net --all-features --locked --test fuzz_parsers
+
+  live-network:
+    name: Live network (3 real libp2p swarms over TCP loopback)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference-impl
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bootstrap, gossip convergence, cover traffic, equivocation refusal
+        run: |
+          cargo test -p erebusid-net --all-features --locked --test live_network
+
+  conformance:
+    name: Circuit-spec differential conformance (randomized)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pin circom 2.1.9
+        run: |
+          curl -sSL -o /usr/local/bin/circom \
+            https://github.com/iden3/circom/releases/download/v2.1.9/circom-linux-amd64
+          chmod +x /usr/local/bin/circom
+          circom --version
+      - name: Pin the circuit dependency tree
+        working-directory: circuits
+        run: npm ci
+      - name: Compile the reference circuits
+        working-directory: circuits
+        run: bash build.sh
+      - name: Parameter smoke + demo proofs for the conformance targets
+        working-directory: circuits
+        run: |
+          bash ceremony.sh age_proof
+          bash ceremony.sh uniqueness
+          bash demo.sh age_proof
+          bash demo.sh uniqueness
+      - name: Differential conformance (spec re-implemented in Python vs compiled circuits)
+        run: |
+          python3 scripts/poseidon_ref.py --selftest
+          python3 scripts/conformance.py age_proof --n 4
+          python3 scripts/conformance.py uniqueness --n 2

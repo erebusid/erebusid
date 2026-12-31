@@ -7,23 +7,22 @@
 Report vulnerabilities **privately, by PGP-encrypted email, to**:
 
 ```
-kaito@erebusid.dpdns.org
+kaitohoshikawa@proton.me
 ```
 
-PGP fingerprint (whitepaper preface — not yet generated):
+PGP key — READY (ed25519, generated 2026-12-31, no expiry):
 
 ```
-0xXXXXXXXXXXXXXXXX
+fingerprint: CD98 5DCA 1BE9 B8E5 E34B  9592 1A7A 3481 9758 FC8C
 ```
 
-This placeholder is copied verbatim from the whitepaper preface
-("0xXXXXXXXXXXXXXXXX *(fingerprint to be generated)*"). Until the
-fingerprint is published there, **treat every key claiming to be the
-project key as unverified**: fetch the fingerprint from this file, the
-whitepaper PDF, and the signed release manifest, and require all three to
-agree before sending key material. Reports to the address above without a
-published fingerprint are accepted at the sender's own risk — send a
-short, non-sensitive summary first and ask for the key to be confirmed.
+The full public key block is published as `keys/erebusid-publickey.asc`
+in this repository (and in the whitepaper preface). Before sending key
+material, **require all published copies of the fingerprint to agree** —
+this file, the whitepaper PDF, and the signed release manifest — and
+verify the key block itself against the fingerprint with your own
+`gpg --import` + `gpg --fingerprint`. Any key whose fingerprint differs
+is NOT the project key, whoever claims to have sent it.
 
 Do **not** open a public issue, post to a forum, or discuss a suspected
 vulnerability in public before a fix is available and coordinated. Public

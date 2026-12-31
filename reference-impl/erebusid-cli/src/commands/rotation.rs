@@ -92,8 +92,7 @@ pub fn run(args: &RotationArgs, ctx: &Ctx) -> Result<serde_json::Value> {
             let rot = file.to_core()?;
 
             // Step 1 — both Ed25519 cross-signatures, verified honestly.
-            let signatures_valid =
-                erebusid_core::rotation::verify_transcript_signatures(&rot);
+            let signatures_valid = erebusid_core::rotation::verify_transcript_signatures(&rot);
             if !signatures_valid {
                 return Err(ErebusIdError::ProofFailure(
                     "rotation transcript: cross-signature verification failed (B.3)".to_string(),
@@ -162,15 +161,12 @@ pub fn revocation_message(pk: &[u8; 32], time: u64) -> Vec<u8> {
 
 /// Load a revocation-accumulator replica (same JSON state format as the
 /// `accumulator` command; empty when the file is missing or not given).
-fn load_revocation_state(
-    path: Option<&std::path::PathBuf>,
-) -> Result<MerkleAccumulator> {
+fn load_revocation_state(path: Option<&std::path::PathBuf>) -> Result<MerkleAccumulator> {
     let Some(path) = path else {
         return Ok(MerkleAccumulator::new());
     };
-    let text = std::fs::read_to_string(path).map_err(|e| {
-        ErebusIdError::Usage(format!("cannot read {}: {e}", path.display()))
-    })?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| ErebusIdError::Usage(format!("cannot read {}: {e}", path.display())))?;
     let st: crate::commands::accumulator::AccumulatorState = serde_json::from_str(&text)
         .map_err(|e| ErebusIdError::Usage(format!("revocation state: {e}")))?;
     st.rebuild()

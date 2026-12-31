@@ -25,7 +25,7 @@ use std::path::PathBuf;
 
 use erebusid_core::error::{ErebusIdError, Result};
 use erebusid_core::keys::MasterKey;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 /// Per-invocation context assembled from the global CLI flags.
 pub struct Ctx {
@@ -52,17 +52,29 @@ impl Ctx {
     /// environment variable. The key is 32 bytes as 64 hex characters and is
     /// **never** accepted on argv (process listings and shell history leak).
     pub fn load_master_key(&self) -> Result<MasterKey> {
+        // EIP-0003 hardening: the hex copy is Zeroized on drop — a String
+        // holding the master key used to be dropped un-scrubbed, leaving
+        // the seed readable in freed heap pages.
         let hex_sk = match &self.key_file {
-            Some(path) => std::fs::read_to_string(path).map_err(|e| {
+            Some(path) => Zeroizing::new(std::fs::read_to_string(path).map_err(|e| {
                 ErebusIdError::Usage(format!("cannot read key file {}: {e}", path.display()))
-            })?,
-            None => std::env::var("EREBUSID_KEY").map_err(|_| {
-                ErebusIdError::Usage(
-                    "no key material: pass --key-file or set EREBUSID_KEY \
-                     (the master key is never accepted on the command line, §10.4)"
-                        .to_string(),
-                )
-            })?,
+            })?),
+            None => {
+                // The env fallback is readable via /proc/<pid>/environ by
+                // any same-user process — warn so operators prefer
+                // --key-file (the key itself is still never on argv).
+                eprintln!(
+                    "[warn] EREBUSID_KEY is read from the process environment \
+                     (visible in /proc/<pid>/environ); prefer --key-file, §10.4"
+                );
+                Zeroizing::new(std::env::var("EREBUSID_KEY").map_err(|_| {
+                    ErebusIdError::Usage(
+                        "no key material: pass --key-file or set EREBUSID_KEY \
+                         (the master key is never accepted on the command line, §10.4)"
+                            .to_string(),
+                    )
+                })?)
+            }
         };
         let sk = parse_sk32(&hex_sk)?;
         let mk = MasterKey::from_seed(&sk);
@@ -83,9 +95,8 @@ pub fn internal<E: std::fmt::Display>(e: E) -> ErebusIdError {
 
 /// Decode a 32-byte value (public key, nullifier, digest …) from hex.
 pub fn parse_hex32(s: &str, what: &str) -> Result<[u8; 32]> {
-    let raw = hex::decode(strip_hex_prefix(s)).map_err(|e| {
-        ErebusIdError::Usage(format!("{what}: invalid hex: {e}"))
-    })?;
+    let raw = hex::decode(strip_hex_prefix(s))
+        .map_err(|e| ErebusIdError::Usage(format!("{what}: invalid hex: {e}")))?;
     if raw.len() != 32 {
         return Err(ErebusIdError::Usage(format!(
             "{what}: expected 32 bytes (64 hex chars), got {}",
@@ -162,9 +173,8 @@ pub fn load_graph(
     let Some(path) = path else {
         return Ok(graph);
     };
-    let text = std::fs::read_to_string(path).map_err(|e| {
-        ErebusIdError::Usage(format!("cannot read {}: {e}", path.display()))
-    })?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| ErebusIdError::Usage(format!("cannot read {}: {e}", path.display())))?;
     let file: GraphFile = serde_json::from_str(&text)
         .map_err(|e| ErebusIdError::Usage(format!("graph file: {e}")))?;
     for g in &file.genesis {

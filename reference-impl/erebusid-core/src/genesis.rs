@@ -166,11 +166,19 @@ pub struct BurnTranscript {
 /// definition (§9.5 step 3): any message signed by `sk_genesis` after the
 /// transcript is published is invalid regardless of its cryptographic
 /// validity — "The creator renounces creation."
-pub fn verify_burn(transcript: &BurnTranscript, pk_genesis: &[u8; 32], sigma: &[u8; 64]) -> Result<bool> {
+pub fn verify_burn(
+    transcript: &BurnTranscript,
+    pk_genesis: &[u8; 32],
+    sigma: &[u8; 64],
+) -> Result<bool> {
     if transcript.final_message != GENESIS_FAREWELL {
         return Ok(false);
     }
-    Ok(verify_ed25519(pk_genesis, transcript.final_message.as_bytes(), sigma))
+    Ok(verify_ed25519(
+        pk_genesis,
+        transcript.final_message.as_bytes(),
+        sigma,
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -255,6 +263,114 @@ pub fn activate_heir(
     Ok(designation.heir_pk)
 }
 
+// ---------------------------------------------------------------------------
+// §9.2 — the Genesis window: a REAL, fail-closed enrollment window
+// ---------------------------------------------------------------------------
+
+/// The Genesis enrollment window (§9.2): Genesis Attestations are issued
+/// ONLY while the window is open, and the boundary is enforced the only
+/// way a boundary can be enforced — fail-closed at both ends.
+///
+/// * before `opened_at`  → refused (window not opened yet);
+/// * during the window   → issuance allowed, keybook supply cap enforced
+///   (exactly 100, [`GENESIS_SUPPLY`]);
+/// * after `closed_at`   → refused FOREVER. A closed window does not
+///   "soft-close": every later issuance is invalid by definition, which
+///   is the code-level mirror of §9.5's "the window is closed" farewell.
+///
+/// `opened_at`/`closed_at` are part of the immutable genesis record
+/// (§9.2: "documented immutably in the genesis record itself"), so a
+/// node replaying the enrollment log can re-derive every admission
+/// decision and DETECT a transcript that claims an out-of-window issue.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GenesisWindow {
+    /// Unix seconds the window opened.
+    pub opened_at: u64,
+    /// Unix seconds the window closed (inclusive end — the last valid
+    /// issuance timestamp is `closed_at` itself).
+    pub closed_at: u64,
+}
+
+impl GenesisWindow {
+    /// Open the window. Fails closed on a malformed record: the window
+    /// must be non-empty and `closed_at` must be reachable.
+    pub fn open(opened_at: u64, closed_at: u64) -> Result<GenesisWindow> {
+        if closed_at <= opened_at {
+            return Err(ErebusIdError::Usage(format!(
+                "genesis window: closed_at ({closed_at}) must be strictly after \
+                 opened_at ({opened_at}) — a window that never really opens is \
+                 refused, not defaulted"
+            )));
+        }
+        Ok(GenesisWindow {
+            opened_at,
+            closed_at,
+        })
+    }
+
+    /// Is issuance valid at `now_ts`? (The single admission predicate.)
+    pub fn is_open_at(&self, now_ts: u64) -> bool {
+        now_ts >= self.opened_at && now_ts <= self.closed_at
+    }
+
+    /// Issue a Genesis Attestation at `now_ts`: out-of-window requests are
+    /// refused (§9.2), duplicates and the 101st key are refused (§9.1/§9.3).
+    /// This is the REAL enrollment path — window + keybook enforced
+    /// together; the distribution `mechanism` is recorded in the genesis
+    /// record the caller publishes (§9.2).
+    pub fn enroll(
+        &self,
+        keybook: &mut GenesisKeybook,
+        _mechanism: DistributionMechanism,
+        guardian_pk: [u8; 32],
+        now_ts: u64,
+    ) -> Result<GenesisAttestation> {
+        if now_ts < self.opened_at {
+            return Err(ErebusIdError::Usage(format!(
+                "genesis enrollment: window opens at {} — issuance at {now_ts} \
+                 is before the window (§9.2)",
+                self.opened_at
+            )));
+        }
+        if now_ts > self.closed_at {
+            return Err(ErebusIdError::Usage(format!(
+                "genesis enrollment: window CLOSED at {} — issuance at {now_ts} \
+                 is invalid by definition (§9.5: the window is closed)",
+                self.closed_at
+            )));
+        }
+        keybook.add(guardian_pk)?;
+        Ok(GenesisAttestation {
+            issuer: genesis_issuer_marker(),
+            subject: guardian_pk,
+            issued_at: now_ts,
+        })
+    }
+
+    /// Audit a published genesis record: every attestation must have been
+    /// issued INSIDE the window. Returns the list of violating indices —
+    /// an empty list is the only passing state (fail-closed replay).
+    pub fn audit_transcript(&self, attestations: &[GenesisAttestation]) -> Vec<usize> {
+        attestations
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| a.issued_at < self.opened_at || a.issued_at > self.closed_at)
+            .map(|(i, _)| i)
+            .collect()
+    }
+}
+
+/// The issuer field of a Genesis Attestation: the Genesis key's public
+/// marker. In production this is `pk_genesis` (§9.1); the marker exists so
+/// records are self-describing before the key is published.
+pub fn genesis_issuer_marker() -> [u8; 32] {
+    use sha3::{Digest, Sha3_256};
+    let mut h = Sha3_256::new();
+    h.update(b"erebusid:genesis-issuer:v1:");
+    h.update(GENESIS_SUPPLY.to_be_bytes());
+    h.finalize().into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -280,10 +396,7 @@ mod tests {
         assert_eq!(kb.len(), GENESIS_SUPPLY);
         assert!(kb.is_full());
         // The 101st Guardian cannot exist (§9.1).
-        assert!(matches!(
-            kb.add([0xFF; 32]),
-            Err(ErebusIdError::Usage(_))
-        ));
+        assert!(matches!(kb.add([0xFF; 32]), Err(ErebusIdError::Usage(_))));
         // Duplicates are refused too (§9.3: one key each).
         let mut kb2 = GenesisKeybook::new();
         kb2.add([7u8; 32]).unwrap();
@@ -305,10 +418,10 @@ mod tests {
 
         // A single-character difference is not the farewell of §9.5.
         for tampered in [
-            "The window is closed. I will not sign again. — K.H",      // missing dot
-            "The window is closed. I will not sign again. — K.H.\n",   // extra newline
-            "the window is closed. i will not sign again. — K.H.",     // lower case
-            "The window is closed. I will not sign again. — A.N.",     // other author
+            "The window is closed. I will not sign again. — K.H", // missing dot
+            "The window is closed. I will not sign again. — K.H.\n", // extra newline
+            "the window is closed. i will not sign again. — K.H.", // lower case
+            "The window is closed. I will not sign again. — A.N.", // other author
         ] {
             let bad = BurnTranscript {
                 final_message: tampered.to_string(),
@@ -345,8 +458,8 @@ mod tests {
             Err(ErebusIdError::ProofFailure(_))
         ));
         // 12 months of silence later: the death is liveness-proven.
-        let heir_now = activate_heir(&d, activated_at, &dms, activated_at + dms.window_seconds())
-            .unwrap();
+        let heir_now =
+            activate_heir(&d, activated_at, &dms, activated_at + dms.window_seconds()).unwrap();
         assert_eq!(heir_now, heir_pk);
 
         // A designation claiming the real Guardian but signed by an impostor
@@ -366,5 +479,137 @@ mod tests {
             activate_heir(&forged, activated_at, &dms, u64::MAX),
             Err(ErebusIdError::ProofFailure(_))
         ));
+    }
+
+    // -----------------------------------------------------------------------
+    // §9.2 — the REAL Genesis window (fail-closed enrollment)
+    // -----------------------------------------------------------------------
+
+    /// The REAL enrollment flow: a window opens, 100 Guardians enroll in
+    /// order, the 101st is refused (§9.1), and EVERY request after the
+    /// window closes is refused — before, during-edge and after (§9.5).
+    #[test]
+    fn genesis_window_enrollment_end_to_end() {
+        let window = GenesisWindow::open(1_800_000_000, 1_800_086_400).unwrap();
+        let mut kb = GenesisKeybook::new();
+
+        // Before the window: refused even for a valid key.
+        let early = sk(0x01).pk();
+        let err = window
+            .enroll(
+                &mut kb,
+                DistributionMechanism::GenesisChallenge,
+                early,
+                1_799_999_999,
+            )
+            .unwrap_err();
+        assert!(err.to_string().contains("before the window"), "{err}");
+
+        // During the window: the full supply of 100 enrolls.
+        for i in 0..GENESIS_SUPPLY {
+            let mut seed = [0u8; 32];
+            seed[0] = (i % 256) as u8;
+            seed[1] = (i / 256) as u8;
+            let pk = MasterKey::from_seed(&seed).pk();
+            let ts = window.opened_at + (i as u64) * 100; // inside the window
+            let att = window
+                .enroll(&mut kb, DistributionMechanism::GenesisChallenge, pk, ts)
+                .unwrap_or_else(|e| panic!("guardian {i} must enroll: {e}"));
+            assert_eq!(att.subject, pk);
+            assert_eq!(att.issued_at, ts);
+            assert_eq!(kb.len(), i + 1);
+        }
+        assert!(kb.is_full());
+
+        // The 101st Guardian cannot exist, even inside the window (§9.1).
+        let late_comer = sk(0xAA).pk();
+        let err = window
+            .enroll(
+                &mut kb,
+                DistributionMechanism::GenesisChallenge,
+                late_comer,
+                window.closed_at,
+            )
+            .unwrap_err();
+        assert!(err.to_string().contains("supply cap"), "{err}");
+
+        // After the window: refused FOREVER — even a key never seen.
+        let mut kb2 = GenesisKeybook::new();
+        let err = window
+            .enroll(
+                &mut kb2,
+                DistributionMechanism::TimeOrderedLottery,
+                early,
+                window.closed_at + 1,
+            )
+            .unwrap_err();
+        assert!(err.to_string().contains("window CLOSED"), "{err}");
+        assert!(kb2.is_empty(), "a closed window enrolls NOTHING");
+
+        // The boundary itself is inclusive: the LAST second still works.
+        let mut kb3 = GenesisKeybook::new();
+        let edge = sk(0xBB).pk();
+        assert!(window
+            .enroll(
+                &mut kb3,
+                DistributionMechanism::CuratedDelivery,
+                edge,
+                window.closed_at
+            )
+            .is_ok());
+    }
+
+    /// A malformed window fails closed at construction — never "defaults"
+    /// into something usable.
+    #[test]
+    fn genesis_window_refuses_malformed_bounds() {
+        assert!(GenesisWindow::open(100, 100).is_err(), "empty window");
+        assert!(GenesisWindow::open(200, 100).is_err(), "inverted window");
+        assert!(GenesisWindow::open(100, 101).is_ok());
+    }
+
+    /// Transcript audit: replaying the enrollment log re-derives every
+    /// admission decision — an out-of-window record is DETECTED (fail-closed
+    /// replay, §9.2 immutable genesis record).
+    #[test]
+    fn genesis_window_audits_out_of_window_records() {
+        let window = GenesisWindow::open(1_000, 2_000).unwrap();
+        let atts = vec![
+            GenesisAttestation {
+                issuer: genesis_issuer_marker(),
+                subject: [1; 32],
+                issued_at: 1_000,
+            },
+            GenesisAttestation {
+                issuer: genesis_issuer_marker(),
+                subject: [2; 32],
+                issued_at: 1_500,
+            },
+            GenesisAttestation {
+                issuer: genesis_issuer_marker(),
+                subject: [3; 32],
+                issued_at: 2_000,
+            },
+            GenesisAttestation {
+                issuer: genesis_issuer_marker(),
+                subject: [4; 32],
+                issued_at: 1_999,
+            }, // fine
+            GenesisAttestation {
+                issuer: genesis_issuer_marker(),
+                subject: [5; 32],
+                issued_at: 999,
+            }, // BEFORE
+            GenesisAttestation {
+                issuer: genesis_issuer_marker(),
+                subject: [6; 32],
+                issued_at: 2_001,
+            }, // AFTER
+        ];
+        let violations = window.audit_transcript(&atts);
+        assert_eq!(violations, vec![4, 5], "exactly the out-of-window indices");
+        // A clean transcript passes with no violations.
+        let clean = &atts[..4];
+        assert!(window.audit_transcript(clean).is_empty());
     }
 }

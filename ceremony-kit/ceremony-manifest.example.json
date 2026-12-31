@@ -1,0 +1,51 @@
+{
+  "ceremony": "erebusid-v1.2-production",
+  "date": "YYYY-MM-DD",
+  "beacon_file": "beacon/beacon.json",
+  "beacon_round": 6772000,
+  "beacon_value": "<drand signature, 192 hex chars>",
+  "phase1": {
+    "10": {
+      "steps": [
+        { "file": "phase1/pot10/pot10_0000.ptau", "sha256": "<hex>", "incoming_sha256": null },
+        { "file": "phase1/pot10/pot10_party-a.ptau", "sha256": "<hex>",
+          "incoming_sha256": "<hex-of-0000>",
+          "attestation_file": "attestations/pot10/pot10-party-a-phase1-attestation.json" },
+        { "file": "phase1/pot10/pot10_party-b.ptau", "sha256": "<hex>",
+          "incoming_sha256": "<hex-of-party-a>",
+          "attestation_file": "attestations/pot10/pot10-party-b-phase1-attestation.json" },
+        { "file": "phase1/pot10/pot10_party-c.ptau", "sha256": "<hex>",
+          "incoming_sha256": "<hex-of-party-b>",
+          "attestation_file": "attestations/pot10/pot10-party-c-phase1-attestation.json" },
+        { "file": "phase1/pot10/pot10_final.ptau", "sha256": "<hex>",
+          "incoming_sha256": "<hex-of-party-c>",
+          "note": "beaconed with the drand round, then powersoftau prepare phase2 + verify" }
+      ]
+    }
+  },
+  "phase2": {
+    "age_proof": {
+      "r1cs": "circuits/build/age_proof/age_proof.r1cs",
+      "r1cs_sha256": "<hex>",
+      "ptau": "phase1/pot10/pot10_final.ptau",
+      "ptau_sha256": "<hex>",
+      "steps": [
+        { "file": "phase2/age_proof/age_proof_0000.zkey", "sha256": "<hex>" },
+        { "file": "phase2/age_proof/age_proof_party-a.zkey", "sha256": "<hex>",
+          "attestation_file": "attestations/age_proof/age-proof-party-a-phase2-attestation.json" },
+        { "file": "phase2/age_proof/age_proof_party-b.zkey", "sha256": "<hex>",
+          "attestation_file": "attestations/age_proof/age-proof-party-b-phase2-attestation.json" },
+        { "file": "phase2/age_proof/age_proof_party-c.zkey", "sha256": "<hex>",
+          "attestation_file": "attestations/age_proof/age-proof-party-c-phase2-attestation.json" }
+      ],
+      "final_zkey": "phase2/age_proof/age_proof_final.zkey",
+      "final_zkey_sha256": "<hex>",
+      "final_vkey": "phase2/age_proof/age_proof_vkey.json",
+      "final_vkey_sha256": "<hex>",
+      "proof": "phase2/age_proof/proof.json",
+      "public": "phase2/age_proof/public.json"
+    }
+  },
+  "parties": ["<real name or pseudonym of A>", "<B>", "<C>"],
+  "publication": "transcripts/ — this manifest, every attestation, the beacon record and every artifact hash, signed by the three parties"
+}

@@ -164,9 +164,12 @@ pub fn slhdsa128s_keypair<R: RngCore + CryptoRng>(rng: &mut R) -> Result<(Vec<u8
 /// exactly like the v2 ML-DSA leg ([`crate::v2::mldsa65_sign`]).
 pub fn slhdsa128s_sign(sk: &[u8], msg: &[u8]) -> Result<Vec<u8>> {
     use slh_dsa::signature::Signer;
-    let sk = SlhSigningKey::<Sha2_128s>::try_from(sk)
-        .map_err(|_| ErebusIdError::Usage(format!("SLH-DSA-128s sk must be {SLHDSA128S_SK_BYTES} bytes")))?;
-    let sig: SlhSignature<Sha2_128s> = sk.try_sign(msg).map_err(|e| internal(e))?;
+    let sk = SlhSigningKey::<Sha2_128s>::try_from(sk).map_err(|_| {
+        ErebusIdError::Usage(format!(
+            "SLH-DSA-128s sk must be {SLHDSA128S_SK_BYTES} bytes"
+        ))
+    })?;
+    let sig: SlhSignature<Sha2_128s> = sk.try_sign(msg).map_err(internal)?;
     Ok(sig.to_bytes().to_vec())
 }
 
@@ -336,7 +339,11 @@ impl FrozenCircuitRegistry {
     /// pair that already exists returns [`ErebusIdError::Usage`] — freeze a
     /// new `version` instead (the registry is append-only, nothing is
     /// overwritten).
-    pub fn freeze(&mut self, circuit: FrozenCircuit, verifier: Arc<dyn CircuitVerifier>) -> Result<()> {
+    pub fn freeze(
+        &mut self,
+        circuit: FrozenCircuit,
+        verifier: Arc<dyn CircuitVerifier>,
+    ) -> Result<()> {
         if self
             .entries
             .iter()
@@ -510,13 +517,19 @@ mod tests {
 
         let public_inputs = b"erebus:public-inputs:age-over-18";
         let proof = sk.sign(public_inputs).to_bytes().to_vec();
-        assert!(reg.verify_under("age_proof", 1, &proof, public_inputs).unwrap());
+        assert!(reg
+            .verify_under("age_proof", 1, &proof, public_inputs)
+            .unwrap());
 
         // Tampered proof body / wrong length fail closed.
         let mut bad = proof.clone();
         bad[0] ^= 1;
-        assert!(!reg.verify_under("age_proof", 1, &bad, public_inputs).unwrap());
-        assert!(!reg.verify_under("age_proof", 1, &proof[..32], public_inputs).unwrap());
+        assert!(!reg
+            .verify_under("age_proof", 1, &bad, public_inputs)
+            .unwrap());
+        assert!(!reg
+            .verify_under("age_proof", 1, &proof[..32], public_inputs)
+            .unwrap());
         // Wrong public inputs fail closed.
         assert!(!reg
             .verify_under("age_proof", 1, &proof, b"erebus:public-inputs:age-over-21")
@@ -547,7 +560,9 @@ mod tests {
 
         let public_inputs = b"erebus:pi";
         let proof = sk.sign(public_inputs).to_bytes().to_vec();
-        assert!(reg.verify_under("age_proof", 1, &proof, public_inputs).unwrap());
+        assert!(reg
+            .verify_under("age_proof", 1, &proof, public_inputs)
+            .unwrap());
 
         // Later freezes (new id, new version of the same id).
         reg.freeze(
@@ -574,10 +589,11 @@ mod tests {
         .unwrap();
 
         // The FIRST frozen circuit still verifies after the later freezes.
-        assert!(reg.verify_under("age_proof", 1, &proof, public_inputs).unwrap());
+        assert!(reg
+            .verify_under("age_proof", 1, &proof, public_inputs)
+            .unwrap());
         // Full enumeration: every record present, in freeze order.
-        let all: Vec<(String, u32)> =
-            reg.circuits().map(|c| (c.id.clone(), c.version)).collect();
+        let all: Vec<(String, u32)> = reg.circuits().map(|c| (c.id.clone(), c.version)).collect();
         assert_eq!(
             all,
             vec![
@@ -690,7 +706,9 @@ mod tests {
         let mut proof_a = Vec::new();
         proof_a.extend_from_slice(&transcript_a);
         proof_a.extend_from_slice(&body);
-        assert!(reg.verify_under("age_proof", 1, &proof_a, public_inputs).unwrap());
+        assert!(reg
+            .verify_under("age_proof", 1, &proof_a, public_inputs)
+            .unwrap());
         assert!(matches!(
             reg.verify_under("age_proof", 2, &proof_a, public_inputs),
             Err(ErebusIdError::ProofFailure(_))
@@ -699,7 +717,9 @@ mod tests {
         let mut proof_b = Vec::new();
         proof_b.extend_from_slice(&transcript_b);
         proof_b.extend_from_slice(&body);
-        assert!(reg.verify_under("age_proof", 2, &proof_b, public_inputs).unwrap());
+        assert!(reg
+            .verify_under("age_proof", 2, &proof_b, public_inputs)
+            .unwrap());
         assert!(matches!(
             reg.verify_under("age_proof", 1, &proof_b, public_inputs),
             Err(ErebusIdError::ProofFailure(_))
@@ -724,7 +744,9 @@ mod tests {
             Arc::new(Ed25519V1SlotVerifier { pk }),
         )
         .unwrap();
-        assert!(reg.verify_under("unbound", 1, &body, public_inputs).unwrap());
+        assert!(reg
+            .verify_under("unbound", 1, &body, public_inputs)
+            .unwrap());
     }
 
     /// §10.4 — the source commitment is SHA3-256 of the exact source bytes

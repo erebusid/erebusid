@@ -85,7 +85,12 @@ impl NullifierRegistry {
     /// Record a fresh nullifier presentation. The same `(ctx, nullifier)`
     /// twice → [`ErebusIdError::NullifierSeen`] (the registry is append-only;
     /// nothing is ever forgotten).
-    pub fn record(&mut self, ctx: &str, nullifier: [u8; 32], root: [u8; 32]) -> Result<NullifierRecord> {
+    pub fn record(
+        &mut self,
+        ctx: &str,
+        nullifier: [u8; 32],
+        root: [u8; 32],
+    ) -> Result<NullifierRecord> {
         if self.seen(ctx, &nullifier) {
             return Err(ErebusIdError::NullifierSeen);
         }
@@ -137,7 +142,10 @@ mod tests {
         h.update(b"erebus:nullifier");
         h.update("erebus:voting:2027-fr".as_bytes());
         let expected: [u8; 32] = h.finalize().into();
-        assert_eq!(nullifier_from_context_key(&sk_ctx, "erebus:voting:2027-fr"), expected);
+        assert_eq!(
+            nullifier_from_context_key(&sk_ctx, "erebus:voting:2027-fr"),
+            expected
+        );
         assert_eq!(nullifier(&sk, "erebus:voting:2027-fr"), expected);
     }
 
@@ -179,10 +187,18 @@ mod tests {
         let root = [1u8; 32];
         let mut reg = NullifierRegistry::new();
         let r0 = reg
-            .record("erebus:voting:2027-fr", nullifier(&sk, "erebus:voting:2027-fr"), root)
+            .record(
+                "erebus:voting:2027-fr",
+                nullifier(&sk, "erebus:voting:2027-fr"),
+                root,
+            )
             .unwrap();
         let r1 = reg
-            .record("erebus:social:general", nullifier(&sk, "erebus:social:general"), root)
+            .record(
+                "erebus:social:general",
+                nullifier(&sk, "erebus:social:general"),
+                root,
+            )
             .unwrap();
         assert_eq!(r0.seq, 0);
         assert_eq!(r1.seq, 1);

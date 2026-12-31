@@ -89,7 +89,9 @@ impl MasterKey {
 
     /// `pk_master = Ed25519_public(sk_master)` (Algorithm 4.1 step 2).
     pub fn pk(&self) -> [u8; 32] {
-        SigningKey::from_bytes(&self.seed).verifying_key().to_bytes()
+        SigningKey::from_bytes(&self.seed)
+            .verifying_key()
+            .to_bytes()
     }
 
     /// `Sign_sk(m)` (§3.1): 64-byte Ed25519 signature over `msg`.
@@ -134,21 +136,46 @@ pub struct Identity {
     /// wired-in implementation produces it — no invented PQ math.
     pub pq_blob: Option<Vec<u8>>,
     pub version: u32,
+    /// EIP-0003 §1 — the identity's ZK commitment
+    /// `idCommit = P(idSecret, 555)` (32-byte BE), computed at enrollment
+    /// from the master seed. This makes the 1:1 pkMaster↔idCommit binding
+    /// CONCRETE: one identity, one commitment; the enrollment layer
+    /// registers this value (signed by sk_master) in the identity
+    /// registry and treats a second commitment for the same pkMaster as
+    /// equivocation evidence. `#[serde(default)]` keeps v1 JSON records
+    /// deserializable; a zero id_commit in a v1 record means "enroll".
+    #[serde(default)]
+    pub id_commit: [u8; 32],
 }
 
-/// Algorithm 4.1 — identity generation:
-/// 1. `sk_master ← random(32)`; 2. `pk_master ← Ed25519_public(sk_master)`;
-/// 3. `pq_blob ← HybridKEM_Encapsulate(pk_master)` (integration point,
-/// `None` while [`hybrid_envelope`] is unavailable); 4. identity =
+/// Algorithm 4.1 — identity generation: (1) `sk_master ← random(32)`;
+/// (2) `pk_master ← Ed25519_public(sk_master)`; (3) `pq_blob ←
+/// HybridKEM_Encapsulate(pk_master)` (integration point, `None` while
+/// [`hybrid_envelope`] is unavailable); (4) identity =
 /// `{ pk_master, pq_blob, version: 1 }`.
 pub fn enroll() -> (Identity, MasterKey) {
     let sk = MasterKey::generate();
     let identity = Identity {
         pk_master: sk.pk(),
         pq_blob: hybrid_envelope_blob(&sk.pk()).ok(),
-        version: 1,
+        version: 2,
+        id_commit: fr32_to_be32(crate::zk::id_commit(crate::zk::id_secret(&sk.seed))),
     };
     (identity, sk)
+}
+
+/// Field element → canonical 32-byte BE (helper for the identity record).
+fn fr32_to_be32(v: blstrs::Scalar) -> [u8; 32] {
+    use ff::PrimeField;
+    let mut le = v.to_repr();
+    le.reverse();
+    le
+}
+
+/// EIP-0003 §1 — the identity commitment as canonical 32-byte BE, ready
+/// for the enrollment record (Algorithm 4.1): `P(P(Fr(skMaster),444),555)`.
+pub fn id_commit_be32(sk_master: &[u8; 32]) -> [u8; 32] {
+    fr32_to_be32(crate::zk::id_commit(crate::zk::id_secret(sk_master)))
 }
 
 // ---------------------------------------------------------------------------
@@ -206,7 +233,10 @@ pub(crate) mod pq {
 
     /// §3.2 — encapsulate to `ek`: returns `(ct, kem_ss)` where `ct` is the
     /// 1088-byte ciphertext and `kem_ss` the 32-byte KEM shared secret.
-    pub fn encapsulate_to<R: RngCore + CryptoRng>(ek: &[u8], rng: &mut R) -> Result<(Vec<u8>, [u8; KYBER_SSBYTES])> {
+    pub fn encapsulate_to<R: RngCore + CryptoRng>(
+        ek: &[u8],
+        rng: &mut R,
+    ) -> Result<(Vec<u8>, [u8; KYBER_SSBYTES])> {
         let (ct, ss) = encapsulate(ek, rng).map_err(kyber_err)?;
         Ok((ct.to_vec(), ss))
     }
@@ -273,7 +303,10 @@ pub(crate) mod pq {
 }
 
 #[cfg(all(feature = "ml-kem", not(target_arch = "wasm32")))]
-pub use pq::{classical_binding, combine, decapsulate_ct, encapsulate_to, kem_keypair, open_envelope, PqEnvelopeBlob};
+pub use pq::{
+    classical_binding, combine, decapsulate_ct, encapsulate_to, kem_keypair, open_envelope,
+    PqEnvelopeBlob,
+};
 
 #[cfg(all(feature = "ml-kem", not(target_arch = "wasm32")))]
 /// §3.2/§10.3 — the hybrid post-quantum envelope (feature `ml-kem`):
@@ -330,19 +363,121 @@ fn hybrid_envelope_blob(pk_master: &[u8; 32]) -> Result<Vec<u8>> {
 }
 
 // ---------------------------------------------------------------------------
-// Age eligibility (§5.1, out-of-circuit evaluation of the in-circuit check)
+// Age eligibility (§5.1)
 // ---------------------------------------------------------------------------
 
-/// §5.1 — the in-circuit check `current_epoch - birthdate >= threshold *
-/// 31536000`, evaluated classically (the circuit constrains exactly this).
-/// The boundary is **inclusive**: exactly 18 years is eligible.
+/// v1.0 epoch check — DEPRECATED since EIP-0001 (vectors-1.1.0): a 365-day
+/// year ignores leap days and opens the gate 4–5 days before the civil
+/// birthday. Kept only so frozen v1.0 artifacts stay testable; the
+/// operative §5.1 gate is [`civil_age_gate`].
 pub fn age_eligible(birthdate: u64, current_epoch: u64, threshold_years: u64) -> bool {
     current_epoch.saturating_sub(birthdate) >= threshold_years.saturating_mul(SECONDS_PER_YEAR)
 }
 
-/// §5.1 — the default threshold in seconds.
+/// §5.1 — the default threshold in seconds (v1.0 encoding; see above).
 pub fn default_age_threshold_seconds() -> u64 {
     DEFAULT_AGE_THRESHOLD_YEARS * SECONDS_PER_YEAR
+}
+
+// ---------------------------------------------------------------------------
+// Civil-day arithmetic (§5.1, EIP-0001 / EIP-0002)
+// ---------------------------------------------------------------------------
+
+/// Days from 1970-01-01 (Howard Hinnant's `days_from_civil`, exact for the
+/// whole proleptic Gregorian calendar).
+fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400; // [0, 399]
+    let mp = ((m as i64) + 9) % 12; // Mar=0 … Feb=11
+    let doy = (153 * mp + 2) / 5 + d as i64 - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Inverse of [`days_from_civil`] (`civil_from_days`).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = (mp + if mp < 10 { 3 } else { -9 }) as u32;
+    (y + if m <= 2 { 1 } else { 0 }, m, d)
+}
+
+fn is_leap(y: i64) -> bool {
+    (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+}
+
+/// EIP-0001 — days since **1900-01-01** for a civil date (Gregorian,
+/// always positive for post-1900 dates). This is the §5.1 `birthdateDays`
+/// encoding: no Unix-epoch negatives, no signed-comparator pitfall, and
+/// every calendar day counts (leap days included).
+pub fn civil_days_from_date(year: i64, month: u32, day: u32) -> i64 {
+    debug_assert!((1..=12).contains(&month) && (1..=31).contains(&day));
+    days_from_civil(year, month, day) - days_from_civil(1900, 1, 1)
+}
+
+/// EIP-0001 — FAIL-CLOSED variant for untrusted input (wasm boundary,
+/// verifier endpoints): rejects impossible dates instead of wrapping them
+/// (month 13 previously wrapped via the Hinnant arithmetic in release
+/// builds). Returns the same value as [`civil_days_from_date`] for valid
+/// dates.
+pub fn civil_days_from_date_checked(year: i64, month: u32, day: u32) -> Result<i64> {
+    use crate::error::ErebusIdError;
+    if !(1..=12).contains(&month) {
+        return Err(ErebusIdError::Usage(format!(
+            "civil date: month must be 1..=12, got {month}"
+        )));
+    }
+    let dim = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if is_leap(year) {
+                29
+            } else {
+                28
+            }
+        }
+        _ => unreachable!("month validated above"),
+    };
+    if !(1..=dim).contains(&day) {
+        return Err(ErebusIdError::Usage(format!(
+            "civil date: day must be 1..={dim} for month {month}, got {day}"
+        )));
+    }
+    Ok(civil_days_from_date(year, month, day))
+}
+
+/// EIP-0001 — the civil date for a days-since-1900-01-01 count.
+pub fn civil_date_from_days(days: i64) -> (i64, u32, u32) {
+    civil_from_days(days + days_from_civil(1900, 1, 1))
+}
+
+/// EIP-0001 — the verifier's public boundary: `today` (civil days) minus
+/// `years` civil years, with the documented Feb 29 → Feb 28 clamp.
+/// The verifier computes this from ITS clock; the prover never supplies it.
+pub fn max_birthdate_days(today_days: i64, years: u32) -> i64 {
+    let (y, m, d) = civil_date_from_days(today_days);
+    let ty = y - years as i64;
+    let (ty, td) = if m == 2 && d == 29 && !is_leap(ty) {
+        (ty, 28u32) // Feb 29 → Feb 28 clamp (EIP-0001 §2)
+    } else {
+        (ty, d)
+    };
+    civil_days_from_date(ty, m, td)
+}
+
+/// EIP-0001 — the operative §5.1 age gate, civil-calendar exact:
+/// `birthdateDays ≤ maxBirthdateDays(today, years)`. The boundary is
+/// **inclusive**: born exactly N civil years ago today ⇒ eligible.
+pub fn civil_age_gate(birthdate_days: i64, today_days: i64, years: u32) -> bool {
+    birthdate_days >= 0 && birthdate_days <= max_birthdate_days(today_days, years)
 }
 
 #[cfg(test)]
@@ -373,12 +508,104 @@ mod tests {
         assert_ne!(a, b); // §3.3 property 2: computationally independent
     }
 
+    /// EIP-0001 — the civil-day encoding anchors at 1900-01-01 = 0 and
+    /// counts every calendar day (leap days included).
+    #[test]
+    fn civil_days_anchor_and_leap_years() {
+        assert_eq!(civil_days_from_date(1900, 1, 1), 0);
+        assert_eq!(civil_days_from_date(1900, 1, 2), 1);
+        // 1904 is a leap year (1900 is not): Feb 28 → Mar 1 is 2 days.
+        assert_eq!(
+            civil_days_from_date(1904, 3, 1) - civil_days_from_date(1904, 2, 28),
+            2
+        );
+        // A full non-leap year is 365 days, a leap year 366.
+        assert_eq!(
+            civil_days_from_date(2001, 1, 1) - civil_days_from_date(2000, 1, 1),
+            366
+        );
+        assert_eq!(
+            civil_days_from_date(1999, 1, 1) - civil_days_from_date(1998, 1, 1),
+            365
+        );
+        // Round-trips.
+        for (y, m, d) in [(1970, 1, 1), (2000, 2, 29), (2026, 12, 27), (2004, 2, 29)] {
+            let days = civil_days_from_date(y, m, d);
+            assert_eq!(civil_date_from_days(days), (y, m, d));
+        }
+    }
+
+    /// EIP-0001 — the 4–5-day 365-day-year drift is GONE: the gate opens
+    /// exactly on the civil birthday, inclusive.
+    #[test]
+    fn civil_age_gate_is_calendar_exact() {
+        let today = civil_days_from_date(2026, 12, 27);
+        // Born exactly 18 years ago today → eligible (inclusive boundary).
+        assert!(civil_age_gate(
+            civil_days_from_date(2008, 12, 27),
+            today,
+            18
+        ));
+        // Born one day later → still 17 today → NOT eligible.
+        assert!(!civil_age_gate(
+            civil_days_from_date(2008, 12, 28),
+            today,
+            18
+        ));
+        // The verifier's boundary is exactly the birthday cutoff.
+        assert_eq!(
+            max_birthdate_days(today, 18),
+            civil_days_from_date(2008, 12, 27)
+        );
+        // The deprecated epoch rule WOULD have opened the gate one day
+        // early: leap days accumulate inside `current - birthdate`, so a
+        // person born 2008-12-28 passes on 2026-12-27 under the 365-day
+        // year (documented drift, EIP-0001 §1) while the civil gate says no.
+        let today_secs = today as u64 * 86_400;
+        let bd_early_secs = civil_days_from_date(2008, 12, 28) as u64 * 86_400;
+        #[allow(deprecated)]
+        let legacy = age_eligible(bd_early_secs, today_secs, 18);
+        assert!(legacy, "the legacy 365-day rule drifts open (EIP-0001 §1)");
+        assert!(!civil_age_gate(
+            civil_days_from_date(2008, 12, 28),
+            today,
+            18
+        ));
+    }
+
+    /// EIP-0001 — Feb 29 birthdays: the boundary clamps to Feb 28 of a
+    /// non-leap target year, and the holder is eligible on Mar 1.
+    #[test]
+    fn feb29_clamp() {
+        let today = civil_days_from_date(2022, 2, 28);
+        // 2022-02-28 − 18y = 2004-02-28: born Feb 29, 2004 is NOT eligible yet.
+        let bd = civil_days_from_date(2004, 2, 29);
+        assert!(!civil_age_gate(bd, today, 18));
+        // Next day: 2022-03-01 − 18y = 2004-03-01 ≥ 2004-02-29 → eligible.
+        let today1 = civil_days_from_date(2022, 3, 1);
+        assert!(civil_age_gate(bd, today1, 18));
+        // The clamp itself: 2024-02-29 − 18y ⇒ 2006-02-29 invalid ⇒ Feb 28.
+        let leap_today = civil_days_from_date(2024, 2, 29);
+        assert_eq!(
+            max_birthdate_days(leap_today, 18),
+            civil_days_from_date(2006, 2, 28)
+        );
+    }
+
     /// Algorithm 4.1 — identity object shape; §10.4 — no key leakage.
     #[test]
-    fn enroll_produces_version_1_identity() {
+    fn enroll_produces_version_2_identity() {
         let (identity, sk) = enroll();
-        assert_eq!(identity.version, 1);
+        assert_eq!(identity.version, 2);
         assert_eq!(identity.pk_master, sk.pk());
+        // EIP-0003: the enrollment record CARRIES the identity commitment,
+        // and it must re-derive from the persisted seed exactly.
+        let expected = crate::zk::id_commit(crate::zk::id_secret(&sk.seed));
+        assert_eq!(
+            identity.id_commit,
+            fr32_to_be32(expected),
+            "enrolled idCommit matches the seed derivation (1:1 binding)"
+        );
         // Hybrid envelope availability follows the feature: without `ml-kem`
         // the integration point fails closed (no blob); with it, enrollment
         // produces the real `{ ek, ct, nonce }` blob (§3.2).
@@ -398,7 +625,11 @@ mod tests {
         let msg = b"erebus:test-vector:v1.0";
         let sig = sk.sign(msg);
         assert!(verify_ed25519(&sk.pk(), msg, &sig));
-        assert!(!verify_ed25519(&sk.pk(), b"erebus:test-vector:v1.0-x", &sig));
+        assert!(!verify_ed25519(
+            &sk.pk(),
+            b"erebus:test-vector:v1.0-x",
+            &sig
+        ));
         let mut bad = sig;
         bad[0] ^= 1;
         assert!(!verify_ed25519(&sk.pk(), msg, &bad));
@@ -467,8 +698,14 @@ mod tests {
         let (blob, escrowed_sk) = pq::envelope(&pk_master, &mut rng).unwrap();
         let parsed: pq::PqEnvelopeBlob =
             serde_json::from_slice(&blob).expect("pq_blob is serde-serialized");
-        assert_eq!(hex::decode(&parsed.ek).unwrap().len(), pq::KYBER_PUBLICKEYBYTES);
-        assert_eq!(hex::decode(&parsed.ct).unwrap().len(), pq::KYBER_CIPHERTEXTBYTES);
+        assert_eq!(
+            hex::decode(&parsed.ek).unwrap().len(),
+            pq::KYBER_PUBLICKEYBYTES
+        );
+        assert_eq!(
+            hex::decode(&parsed.ct).unwrap().len(),
+            pq::KYBER_CIPHERTEXTBYTES
+        );
         assert_eq!(hex::decode(&parsed.nonce).unwrap().len(), 32);
         let ct_bytes = hex::decode(&parsed.ct).unwrap();
         let rederived = pq::open_envelope(&pk_master, &ct_bytes, &escrowed_sk).unwrap();

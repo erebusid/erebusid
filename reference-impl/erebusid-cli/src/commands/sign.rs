@@ -40,7 +40,10 @@ pub enum SignArgs {
 
 pub fn run(args: &SignArgs, ctx: &Ctx) -> Result<serde_json::Value> {
     match args {
-        SignArgs::Sign { ctx: context, message } => {
+        SignArgs::Sign {
+            ctx: context,
+            message,
+        } => {
             let mut sk_master = super::parse_sk32(&read_secret_hex(ctx)?)?;
             // Context-key derivation (§3.6) — the message is signed by
             // sk_ctx = HKDF-SHA3-256(sk_master, "erebus:key", ctx).

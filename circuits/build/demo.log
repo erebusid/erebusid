@@ -1,0 +1,9 @@
+== ErebusID ZK demo — 2026-12-30T08:17:41Z ==
+PASS   age_proof negative: ineligible birthdate rejected at witness time
+PASS   age_proof: witness + Groth16 proof + verify OK (2 public inputs)
+PASS   uniqueness: witness + Groth16 proof + verify OK (5 public inputs)
+PASS   non_revocation: witness + Groth16 proof + verify OK (3 public inputs)
+PASS   non_membership: witness + Groth16 proof + verify OK (3 public inputs)
+PASS   composite_basic: witness + Groth16 proof + verify OK (8 public inputs)
+PASS   ghost_mode: witness + Groth16 proof + verify OK (9 public inputs)
+== demo summary: 7 passed, 0 failed ==

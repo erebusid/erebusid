@@ -1,0 +1,27 @@
+{
+  "version": "1.1",
+  "generator": "test-vectors/v1.1/generator/make_v11.py",
+  "files": {
+    "README.md": "f2df0dc3f5aecb091d4c393b91fd23dff865f1571aa4ba68469866c75137d2cd",
+    "age_proof_proof.json": "08a5109136874e6d0767a9512773ac7245c0bda29de948634b5d509534244db7",
+    "age_proof_public.json": "78a27493cd12aa6e680e7f60badae810840ca54a3e6baa892193ad12c6ffe6f2",
+    "age_proof_vkey.json": "f1c9ebe37b9e0e1c0d76037a61e64c5e86845a7b404a2282b05e2b9930657830",
+    "ceremony_transcript.json": "d0cd76bfb03f96168a07c0ef6ad0c2f4fa1646dbbad7905db7b70505c79551bd",
+    "composite_basic_proof.json": "380b1cfa45112bd94ad79a46e7849d5ec1c2304b2bb4fbfd99fdb3ce365e788e",
+    "composite_basic_public.json": "e433c9635bf3df8055a56886b0e690b65e97c7fca8ff25695bfaa7f73c5eedea",
+    "composite_basic_vkey.json": "1b5b5f099ba712b548ebf5095497aab02530fcc8eb01b042fcc38e412e8050f8",
+    "ghost_mode_proof.json": "712325a4cc96507777883d6a51865f5dabbe2e9d445d992d30397b1fb859aaff",
+    "ghost_mode_public.json": "74cf78e8c811a5eaeaa1772934c1081e4282c276d1da39b1a732d3c0ce7c64ed",
+    "ghost_mode_vkey.json": "cb98287ef4685760825396ae54575c85b2cb6fd78f3650d8009b3c5c67ba8664",
+    "non_membership_proof.json": "08a66c2f17d43cdd879f78c5d3648f9af84201eebb7e3cf28eaf11fc6b80aeb0",
+    "non_membership_public.json": "35b64090b70c7ad8a838fb96aac66d2e64375a5bb6c253e178edff3db349fc2a",
+    "non_membership_vkey.json": "00e3bc283045aa50ca5711cc3b7d5a79745a41baade34fc29ba0c1cffaf9ca10",
+    "non_revocation_proof.json": "795cf8694a258a0332ea7b97925722ac7c67d101f1abc714f628e4041d3c2483",
+    "non_revocation_public.json": "75c8939d5e32aff38c30b7213a3711703340e437de476c5633215a3b404e7388",
+    "non_revocation_vkey.json": "ed5cb097108f169d4f6e00252ac7b1f2dea56e237f2adb760fde5b6459bbe46e",
+    "uniqueness_proof.json": "10e3be0f7d4da0eeb2231f04eeeaf922f23643b697759d423e068ba99c868f98",
+    "uniqueness_public.json": "f747fad7732daab49bab722646ebcd35b1a9a42e1afe6477518928237ccfd7fb",
+    "uniqueness_vkey.json": "f40965c9d67fb7a7de665e7f8c87a810243450435b4090b2fc334ce71c1860ae"
+  },
+  "note": "every file of this directory is hash-listed here; ceremony_transcript.json binds the vkeys to the drand-beaconed ceremony chains"
+}

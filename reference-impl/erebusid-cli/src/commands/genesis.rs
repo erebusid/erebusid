@@ -66,9 +66,8 @@ pub fn run(args: &GenesisArgs, ctx: &Ctx) -> Result<serde_json::Value> {
             let new_pk = parse_hex32(pk, "genesis guardian key")?;
             let existing: Vec<String> = match std::fs::read_to_string(keybook) {
                 Ok(text) => {
-                    let f: KeybookFile = serde_json::from_str(&text).map_err(|e| {
-                        ErebusIdError::Usage(format!("keybook file: {e}"))
-                    })?;
+                    let f: KeybookFile = serde_json::from_str(&text)
+                        .map_err(|e| ErebusIdError::Usage(format!("keybook file: {e}")))?;
                     f.0
                 }
                 Err(_) => Vec::new(), // fresh keybook
@@ -83,8 +82,7 @@ pub fn run(args: &GenesisArgs, ctx: &Ctx) -> Result<serde_json::Value> {
             let out: Vec<String> = kb.keys().iter().map(hex::encode).collect();
             std::fs::write(
                 keybook,
-                serde_json::to_string_pretty(&KeybookFile(out.clone()))
-                    .map_err(super::internal)?,
+                serde_json::to_string_pretty(&KeybookFile(out.clone())).map_err(super::internal)?,
             )
             .map_err(|e| {
                 ErebusIdError::Internal(format!("cannot write {}: {e}", keybook.display()))
@@ -131,7 +129,7 @@ pub fn run(args: &GenesisArgs, ctx: &Ctx) -> Result<serde_json::Value> {
             let master = ctx.load_master_key()?;
             let d = erebusid_core::genesis::sign_heir_designation(&master, heir_pk, *activated_at);
             Ok(serde_json::json!({
-                "designation": serde_json::to_value(&d).map_err(super::internal)?,
+                "designation": serde_json::to_value(d).map_err(super::internal)?,
                 "guardian_pk": hex::encode(d.guardian_pk),
                 "heir_pk": hex::encode(d.heir_pk),
                 "activated_at": *activated_at,

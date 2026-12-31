@@ -1,0 +1,360 @@
+{
+  "ceremony": "erebusid-production-protocol-execution-2026-12-30",
+  "date": "2026-12-30",
+  "protocol": "ceremony-kit/PROTOCOL.md \u2014 ErebusID \u00a73.2 / \u00a710.4",
+  "honesty_note": "ALL FOUR ROLES (coordinator + Party A/B/C) were executed by ONE actor on ONE machine, with per-contribution process isolation and fresh CSPRNG entropy each time. The distributed-trust guarantee of a REAL multi-party ceremony is NOT achieved by this run. What this transcript DOES prove: the production procedure executes END TO END at full scale (3 ptau sizes, 6 circuits) with an EXTERNAL drand beacon (League of Entropy) whose round was FIXED BEFORE any contribution, every contribution hash-bound by attestations, and every final zkey cryptographically verified. Production still requires three physically independent parties \u2014 CEREMONY-STATUS.md checklist.",
+  "beacon_file": "beacon/beacon.json",
+  "beacon_plan_file": "beacon/beacon-plan.txt",
+  "beacon_round": 6772619,
+  "beacon_value": "ad6decea84bd91a0a489487b7c38cbf37a4bf6807a9e180c214b97dc6d668d8d1606b1854b2d188f8227c0f86a0cbe26015703c8ff9c11d09f771c793793c2fc1a34aba26e2910a665bc3a5d0da7969ecea7fbad8ecb114c01e692ea3ead9c28",
+  "phase1": {
+    "10": {
+      "steps": [
+        {
+          "file": "phase1/pot10/pot10_0000.ptau",
+          "sha256": "9096c1886d3d094777d572a991c4523991ce3491bd6affc503a045e61a3902dc",
+          "note": "coordinator: powersoftau new bls12-381"
+        },
+        {
+          "file": "phase1/pot10/pot10_party-a.ptau",
+          "sha256": "6644abc8c5f712412890b7d74c1c022652da037331bd4e1f5593cb228b9254a7",
+          "incoming_sha256": "9096c1886d3d094777d572a991c4523991ce3491bd6affc503a045e61a3902dc",
+          "attestation_file": "phase1/pot10/party-a-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot10/pot10_party-b.ptau",
+          "sha256": "2c98cdcb231f43abc3c0558cb0c2abae802c4a3edcb24c72fccbb5b7904d5753",
+          "incoming_sha256": "6644abc8c5f712412890b7d74c1c022652da037331bd4e1f5593cb228b9254a7",
+          "attestation_file": "phase1/pot10/party-b-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot10/pot10_party-c.ptau",
+          "sha256": "3c7c43af23d73a2e954c33d423739fa65703e46a532f987b812ff7a9a975d10f",
+          "incoming_sha256": "2c98cdcb231f43abc3c0558cb0c2abae802c4a3edcb24c72fccbb5b7904d5753",
+          "attestation_file": "phase1/pot10/party-c-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot10/pot10_beacon.ptau",
+          "sha256": "b328ec1bb976ab07e6fc1248877659f366a7031886826e124ba88e246a5729d2",
+          "incoming_sha256": "3c7c43af23d73a2e954c33d423739fa65703e46a532f987b812ff7a9a975d10f",
+          "note": "drand round 6772619 applied (external beacon)"
+        },
+        {
+          "file": "phase1/pot10/pot10_final.ptau",
+          "sha256": "a97ca7cc90004d7c38bfb77aabc92ea2cefd7b417a3a77702a5e441e5082a6cb",
+          "incoming_sha256": "b328ec1bb976ab07e6fc1248877659f366a7031886826e124ba88e246a5729d2",
+          "note": "powersoftau prepare phase2 + powersoftau verify PASS"
+        }
+      ]
+    },
+    "15": {
+      "steps": [
+        {
+          "file": "phase1/pot15/pot15_0000.ptau",
+          "sha256": "36de9f9ab2788b42b3e037a9907b9a07e8f81858d0032677662723798bd19f5e",
+          "note": "coordinator: powersoftau new bls12-381"
+        },
+        {
+          "file": "phase1/pot15/pot15_party-a.ptau",
+          "sha256": "3b64e58ab1304253c2bf726ab9360016defa9e105d1f819fe32a7abd916679da",
+          "incoming_sha256": "36de9f9ab2788b42b3e037a9907b9a07e8f81858d0032677662723798bd19f5e",
+          "attestation_file": "phase1/pot15/party-a-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot15/pot15_party-b.ptau",
+          "sha256": "8328e17b17de64ca069a0e60e4f146703333e19b094f5c4a19a81949e46711d4",
+          "incoming_sha256": "3b64e58ab1304253c2bf726ab9360016defa9e105d1f819fe32a7abd916679da",
+          "attestation_file": "phase1/pot15/party-b-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot15/pot15_party-c.ptau",
+          "sha256": "26de9c2a7d3d5afa77319206ef13577436db503ac76b7955db967bc72edef8f5",
+          "incoming_sha256": "8328e17b17de64ca069a0e60e4f146703333e19b094f5c4a19a81949e46711d4",
+          "attestation_file": "phase1/pot15/party-c-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot15/pot15_beacon.ptau",
+          "sha256": "daf8f70917c4ed4a8b27af73073ee1f8402aa037966b86ea4baa4e91e92ad305",
+          "incoming_sha256": "26de9c2a7d3d5afa77319206ef13577436db503ac76b7955db967bc72edef8f5",
+          "note": "drand round 6772619 applied (external beacon)"
+        },
+        {
+          "file": "phase1/pot15/pot15_final.ptau",
+          "sha256": "02298afbb991521e266f4d145ae43610c1ce2be033a5353ae3004e16d8fdd485",
+          "incoming_sha256": "daf8f70917c4ed4a8b27af73073ee1f8402aa037966b86ea4baa4e91e92ad305",
+          "note": "powersoftau prepare phase2 + powersoftau verify PASS"
+        }
+      ]
+    },
+    "16": {
+      "steps": [
+        {
+          "file": "phase1/pot16/pot16_0000.ptau",
+          "sha256": "528ee96e5cec968a2e98704a9c0aae32c92fd81b434d3ef7df8b20ed1419d550",
+          "note": "coordinator: powersoftau new bls12-381"
+        },
+        {
+          "file": "phase1/pot16/pot16_party-a.ptau",
+          "sha256": "f12314edceb22f19ec50931d6e067ba44c5f32cfdc257465b939aa14afc2fe96",
+          "incoming_sha256": "528ee96e5cec968a2e98704a9c0aae32c92fd81b434d3ef7df8b20ed1419d550",
+          "attestation_file": "phase1/pot16/party-a-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot16/pot16_party-b.ptau",
+          "sha256": "3889d576c2dc62b1410ef0e4e6e9bd66a5b7ca05e3500bfbaa0b68bab839bc71",
+          "incoming_sha256": "f12314edceb22f19ec50931d6e067ba44c5f32cfdc257465b939aa14afc2fe96",
+          "attestation_file": "phase1/pot16/party-b-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot16/pot16_party-c.ptau",
+          "sha256": "496ed2a4ac07e4d5c608cbacf08e4118f90146a7c024e9ac6f58bc15713e3fe3",
+          "incoming_sha256": "3889d576c2dc62b1410ef0e4e6e9bd66a5b7ca05e3500bfbaa0b68bab839bc71",
+          "attestation_file": "phase1/pot16/party-c-phase1-attestation.json"
+        },
+        {
+          "file": "phase1/pot16/pot16_beacon.ptau",
+          "sha256": "987f07b199ee00e83d53eac2cda2e4545416e0030722caac1f46581d27b1e5d2",
+          "incoming_sha256": "496ed2a4ac07e4d5c608cbacf08e4118f90146a7c024e9ac6f58bc15713e3fe3",
+          "note": "drand round 6772619 applied (external beacon)"
+        },
+        {
+          "file": "phase1/pot16/pot16_final.ptau",
+          "sha256": "7e7521e425a201680f70b996b3c20bb21c3f99a4f871f2615ef6794499059251",
+          "incoming_sha256": "987f07b199ee00e83d53eac2cda2e4545416e0030722caac1f46581d27b1e5d2",
+          "note": "powersoftau prepare phase2 + powersoftau verify PASS"
+        }
+      ]
+    }
+  },
+  "phase2": {
+    "age_proof": {
+      "r1cs": "circuits/build/age_proof/age_proof.r1cs",
+      "r1cs_sha256": "7a45fafa697e040b43db6244cfc412194f038612263c610b46c12a433be69973",
+      "ptau": "phase1/pot10/pot10_final.ptau",
+      "ptau_sha256": "a97ca7cc90004d7c38bfb77aabc92ea2cefd7b417a3a77702a5e441e5082a6cb",
+      "steps": [
+        {
+          "file": "phase2/age_proof/age_proof_0000.zkey",
+          "sha256": "ff8433a1800288eeba864c47ebb28728d23db9c753a0b05ee1ded74e39978cf9",
+          "note": "coordinator: groth16 setup"
+        },
+        {
+          "file": "phase2/age_proof/age_proof_party-a.zkey",
+          "sha256": "6f26abecb948f38269a34ec9be808ebd3ea86924adc81db43a1c429f60ed80c3",
+          "incoming_sha256": "ff8433a1800288eeba864c47ebb28728d23db9c753a0b05ee1ded74e39978cf9",
+          "attestation_file": "phase2/age_proof/age_proof-party-a-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/age_proof/age_proof_party-b.zkey",
+          "sha256": "c81a72b8a7cf0c3cd251ffff015a727a72e8825dd657f1801cabc114569881a0",
+          "incoming_sha256": "6f26abecb948f38269a34ec9be808ebd3ea86924adc81db43a1c429f60ed80c3",
+          "attestation_file": "phase2/age_proof/age_proof-party-b-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/age_proof/age_proof_party-c.zkey",
+          "sha256": "3692755515ff98ad9bbea6a613352606e1034f731081678ae1437067dd3df674",
+          "incoming_sha256": "c81a72b8a7cf0c3cd251ffff015a727a72e8825dd657f1801cabc114569881a0",
+          "attestation_file": "phase2/age_proof/age_proof-party-c-phase2-attestation.json"
+        }
+      ],
+      "final_zkey": "phase2/age_proof/age_proof_final.zkey",
+      "final_zkey_sha256": "1f0115cf186c04841de6b9687ec46c5c6960b2185d0b98aa9014286cc878e2d1",
+      "final_vkey": "phase2/age_proof/age_proof_vkey.json",
+      "final_vkey_sha256": "f1c9ebe37b9e0e1c0d76037a61e64c5e86845a7b404a2282b05e2b9930657830",
+      "proof": "phase2/age_proof/proof.json",
+      "public": "phase2/age_proof/public.json"
+    },
+    "uniqueness": {
+      "r1cs": "circuits/build/uniqueness/uniqueness.r1cs",
+      "r1cs_sha256": "40ae5395d0d77a43b8a8d8635c0093a755b9c6bbdb555cbf92f08b0ac4d0f01f",
+      "ptau": "phase1/pot15/pot15_final.ptau",
+      "ptau_sha256": "02298afbb991521e266f4d145ae43610c1ce2be033a5353ae3004e16d8fdd485",
+      "steps": [
+        {
+          "file": "phase2/uniqueness/uniqueness_0000.zkey",
+          "sha256": "3cd4404f32d4e3105bc526b22183802b7b37160cae79e4291df07184082e8655",
+          "note": "coordinator: groth16 setup"
+        },
+        {
+          "file": "phase2/uniqueness/uniqueness_party-a.zkey",
+          "sha256": "f3e703bada4dfabc6138944759de1f201a6f1eb3ced6b071d0b24f8472413c38",
+          "incoming_sha256": "3cd4404f32d4e3105bc526b22183802b7b37160cae79e4291df07184082e8655",
+          "attestation_file": "phase2/uniqueness/uniqueness-party-a-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/uniqueness/uniqueness_party-b.zkey",
+          "sha256": "31349a9da07b2012838449e3642fe1c596cf51eb7bc1e7ee5e698d6c8d1b64b3",
+          "incoming_sha256": "f3e703bada4dfabc6138944759de1f201a6f1eb3ced6b071d0b24f8472413c38",
+          "attestation_file": "phase2/uniqueness/uniqueness-party-b-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/uniqueness/uniqueness_party-c.zkey",
+          "sha256": "d98d0097fe78c6bcf581e1f4a8453f909c65dd65a1be0e06aa0d5165be394d89",
+          "incoming_sha256": "31349a9da07b2012838449e3642fe1c596cf51eb7bc1e7ee5e698d6c8d1b64b3",
+          "attestation_file": "phase2/uniqueness/uniqueness-party-c-phase2-attestation.json"
+        }
+      ],
+      "final_zkey": "phase2/uniqueness/uniqueness_final.zkey",
+      "final_zkey_sha256": "35935c3fc6f22f9784fa5ac251e5138706cdaaf3dfaca5865eccec911148ffbb",
+      "final_vkey": "phase2/uniqueness/uniqueness_vkey.json",
+      "final_vkey_sha256": "f40965c9d67fb7a7de665e7f8c87a810243450435b4090b2fc334ce71c1860ae",
+      "proof": "phase2/uniqueness/proof.json",
+      "public": "phase2/uniqueness/public.json"
+    },
+    "non_membership": {
+      "r1cs": "circuits/build/non_membership/non_membership.r1cs",
+      "r1cs_sha256": "72e8babaea4f205fc00a4cdea8783a2d4615667ec09c39f94ebdfba780697622",
+      "ptau": "phase1/pot15/pot15_final.ptau",
+      "ptau_sha256": "02298afbb991521e266f4d145ae43610c1ce2be033a5353ae3004e16d8fdd485",
+      "steps": [
+        {
+          "file": "phase2/non_membership/non_membership_0000.zkey",
+          "sha256": "993ad731e0bc57d3a390014193414e08e19f69e8559865b18a7080afdbe52e3e",
+          "note": "coordinator: groth16 setup"
+        },
+        {
+          "file": "phase2/non_membership/non_membership_party-a.zkey",
+          "sha256": "51497fb5934a36276b4c4437520bd9c43ffc295b149d9511300cf53b0aa03b4a",
+          "incoming_sha256": "993ad731e0bc57d3a390014193414e08e19f69e8559865b18a7080afdbe52e3e",
+          "attestation_file": "phase2/non_membership/non_membership-party-a-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/non_membership/non_membership_party-b.zkey",
+          "sha256": "65d383bcf2f75e815066e88a5453292df288607c7ef732e380a0a4b95df8faa0",
+          "incoming_sha256": "51497fb5934a36276b4c4437520bd9c43ffc295b149d9511300cf53b0aa03b4a",
+          "attestation_file": "phase2/non_membership/non_membership-party-b-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/non_membership/non_membership_party-c.zkey",
+          "sha256": "681cfa6244fc9f43d12fd1b8c737d111de2cb77c91c52b5769c11a1c5b1bc762",
+          "incoming_sha256": "65d383bcf2f75e815066e88a5453292df288607c7ef732e380a0a4b95df8faa0",
+          "attestation_file": "phase2/non_membership/non_membership-party-c-phase2-attestation.json"
+        }
+      ],
+      "final_zkey": "phase2/non_membership/non_membership_final.zkey",
+      "final_zkey_sha256": "5a203668723a844a51be9dfe190c8bc815b4ad6615b33133c6f518f67a7dc106",
+      "final_vkey": "phase2/non_membership/non_membership_vkey.json",
+      "final_vkey_sha256": "00e3bc283045aa50ca5711cc3b7d5a79745a41baade34fc29ba0c1cffaf9ca10",
+      "proof": "phase2/non_membership/proof.json",
+      "public": "phase2/non_membership/public.json"
+    },
+    "non_revocation": {
+      "r1cs": "circuits/build/non_revocation/non_revocation.r1cs",
+      "r1cs_sha256": "d4d9c69a093a2e68c78ae78458db1ae4b44ad7d3af79cbea4da6e93e7b22dada",
+      "ptau": "phase1/pot15/pot15_final.ptau",
+      "ptau_sha256": "02298afbb991521e266f4d145ae43610c1ce2be033a5353ae3004e16d8fdd485",
+      "steps": [
+        {
+          "file": "phase2/non_revocation/non_revocation_0000.zkey",
+          "sha256": "7f7d1564b87ec5c7a4124f12f7e3a5c16b8c616cf4198e082beef0a2194923b4",
+          "note": "coordinator: groth16 setup"
+        },
+        {
+          "file": "phase2/non_revocation/non_revocation_party-a.zkey",
+          "sha256": "fbc182e9dd6689db20f64db96bc1a6500cafc2a3a50952620b2efc116d50e198",
+          "incoming_sha256": "7f7d1564b87ec5c7a4124f12f7e3a5c16b8c616cf4198e082beef0a2194923b4",
+          "attestation_file": "phase2/non_revocation/non_revocation-party-a-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/non_revocation/non_revocation_party-b.zkey",
+          "sha256": "1984ba7d1e39862493429dad6ac7d85c85052c66664de3d447fec345a7445d9a",
+          "incoming_sha256": "fbc182e9dd6689db20f64db96bc1a6500cafc2a3a50952620b2efc116d50e198",
+          "attestation_file": "phase2/non_revocation/non_revocation-party-b-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/non_revocation/non_revocation_party-c.zkey",
+          "sha256": "6845907eeb058e588cc45cb3669bd3aad2fb78dcb9bdaf5394cdde35a57ad9eb",
+          "incoming_sha256": "1984ba7d1e39862493429dad6ac7d85c85052c66664de3d447fec345a7445d9a",
+          "attestation_file": "phase2/non_revocation/non_revocation-party-c-phase2-attestation.json"
+        }
+      ],
+      "final_zkey": "phase2/non_revocation/non_revocation_final.zkey",
+      "final_zkey_sha256": "0710cf1f83eff7e78ce2ecdad06f813edfd328596a4f1c60afc21607b17302bc",
+      "final_vkey": "phase2/non_revocation/non_revocation_vkey.json",
+      "final_vkey_sha256": "ed5cb097108f169d4f6e00252ac7b1f2dea56e237f2adb760fde5b6459bbe46e",
+      "proof": "phase2/non_revocation/proof.json",
+      "public": "phase2/non_revocation/public.json"
+    },
+    "composite_basic": {
+      "r1cs": "circuits/build/composite_basic/composite_basic.r1cs",
+      "r1cs_sha256": "7130664b1cea825bec9a39889502152d7744f417e9d4274029824f89a8470395",
+      "ptau": "phase1/pot16/pot16_final.ptau",
+      "ptau_sha256": "7e7521e425a201680f70b996b3c20bb21c3f99a4f871f2615ef6794499059251",
+      "steps": [
+        {
+          "file": "phase2/composite_basic/composite_basic_0000.zkey",
+          "sha256": "e831a12b6c7fe32174af384f521eaae50cbd4426de85b1eb1295d73828dfbc7b",
+          "note": "coordinator: groth16 setup"
+        },
+        {
+          "file": "phase2/composite_basic/composite_basic_party-a.zkey",
+          "sha256": "9dfb9cf56fb8dd659f0e6ae4083a88659afee6c7be141380b515b9b9147124b4",
+          "incoming_sha256": "e831a12b6c7fe32174af384f521eaae50cbd4426de85b1eb1295d73828dfbc7b",
+          "attestation_file": "phase2/composite_basic/composite_basic-party-a-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/composite_basic/composite_basic_party-b.zkey",
+          "sha256": "66aff6f4567f706750750a43297ebf8889555c6d5481b8efffea2fe63bf1bf20",
+          "incoming_sha256": "9dfb9cf56fb8dd659f0e6ae4083a88659afee6c7be141380b515b9b9147124b4",
+          "attestation_file": "phase2/composite_basic/composite_basic-party-b-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/composite_basic/composite_basic_party-c.zkey",
+          "sha256": "389befadc8232338b929d8cad1a2f945c8e968837846b5cbab251b0b6ffd0a03",
+          "incoming_sha256": "66aff6f4567f706750750a43297ebf8889555c6d5481b8efffea2fe63bf1bf20",
+          "attestation_file": "phase2/composite_basic/composite_basic-party-c-phase2-attestation.json"
+        }
+      ],
+      "final_zkey": "phase2/composite_basic/composite_basic_final.zkey",
+      "final_zkey_sha256": "4548068ad36b22817ec616f107f65a34972a10451d514cc6d199efa8d0728fd3",
+      "final_vkey": "phase2/composite_basic/composite_basic_vkey.json",
+      "final_vkey_sha256": "1b5b5f099ba712b548ebf5095497aab02530fcc8eb01b042fcc38e412e8050f8",
+      "proof": "phase2/composite_basic/proof.json",
+      "public": "phase2/composite_basic/public.json"
+    },
+    "ghost_mode": {
+      "r1cs": "circuits/build/ghost_mode/ghost_mode.r1cs",
+      "r1cs_sha256": "09511f66ab5e3ceb8eb392f779dde921eff53e45a93567561432aa14217262ab",
+      "ptau": "phase1/pot16/pot16_final.ptau",
+      "ptau_sha256": "7e7521e425a201680f70b996b3c20bb21c3f99a4f871f2615ef6794499059251",
+      "steps": [
+        {
+          "file": "phase2/ghost_mode/ghost_mode_0000.zkey",
+          "sha256": "d063b5d23d8803f93cf544bcb742a7774dca055e51e0fbae32a93d699c48eebc",
+          "note": "coordinator: groth16 setup"
+        },
+        {
+          "file": "phase2/ghost_mode/ghost_mode_party-a.zkey",
+          "sha256": "d9bb532cde71919a0635f794aca5921c293ba569891b48ac387fa5cb0bafd7bf",
+          "incoming_sha256": "d063b5d23d8803f93cf544bcb742a7774dca055e51e0fbae32a93d699c48eebc",
+          "attestation_file": "phase2/ghost_mode/ghost_mode-party-a-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/ghost_mode/ghost_mode_party-b.zkey",
+          "sha256": "7fe17a987713d6b4ad5bfd5cee4f50aa3b3a5b27a4c2c14a5127142e1508d7aa",
+          "incoming_sha256": "d9bb532cde71919a0635f794aca5921c293ba569891b48ac387fa5cb0bafd7bf",
+          "attestation_file": "phase2/ghost_mode/ghost_mode-party-b-phase2-attestation.json"
+        },
+        {
+          "file": "phase2/ghost_mode/ghost_mode_party-c.zkey",
+          "sha256": "09608af190cb015c16753a07877a580734654b0818f48cf8c713bf6af78cbbe5",
+          "incoming_sha256": "7fe17a987713d6b4ad5bfd5cee4f50aa3b3a5b27a4c2c14a5127142e1508d7aa",
+          "attestation_file": "phase2/ghost_mode/ghost_mode-party-c-phase2-attestation.json"
+        }
+      ],
+      "final_zkey": "phase2/ghost_mode/ghost_mode_final.zkey",
+      "final_zkey_sha256": "c7f46686f9a09c000b84ca215f7ec27c23c26cd7725f2ff22e7e7ff5e3ec02cf",
+      "final_vkey": "phase2/ghost_mode/ghost_mode_vkey.json",
+      "final_vkey_sha256": "cb98287ef4685760825396ae54575c85b2cb6fd78f3650d8009b3c5c67ba8664",
+      "proof": "phase2/ghost_mode/proof.json",
+      "public": "phase2/ghost_mode/public.json"
+    }
+  },
+  "parties": [
+    "Party A \u2014 played by the single rehearsal actor (documented limitation)",
+    "Party B \u2014 played by the single rehearsal actor (documented limitation)",
+    "Party C \u2014 played by the single rehearsal actor (documented limitation)"
+  ],
+  "witness_provenance": "circuits/build/<c>/input.json generated by scripts/zk_demo_inputs.py (independent Python reference over poseidon_ref.py); the minor-birthdate negative witness is REFUSED at witness time (EIP-0001 \u00a72).",
+  "publication": "this manifest + every attestation + the beacon record + the beacon plan are published in ceremony-kit/run-2026-12-30/; the parameter binaries (ptau/zkey) are hash-bound here and NOT committed (artifact policy)."
+}

@@ -45,14 +45,9 @@ pub fn run(args: &CommitArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
                 "on_curve": c.is_on_curve(),
             }))
         }
-        CommitArgs::VerifyCommitment {
-            commitment,
-            m,
-            r,
-        } => {
-            let c = Commitment::from_uncompressed_hex(commitment.trim()).map_err(|e| {
-                ErebusIdError::Usage(format!("commitment: {e}"))
-            })?;
+        CommitArgs::VerifyCommitment { commitment, m, r } => {
+            let c = Commitment::from_uncompressed_hex(commitment.trim())
+                .map_err(|e| ErebusIdError::Usage(format!("commitment: {e}")))?;
             let r_fr = parse_scalar(r)?;
             Ok(serde_json::json!({
                 "valid": c.verify_opening(*m, r_fr),
@@ -68,9 +63,7 @@ pub fn parse_scalar(s: &str) -> Result<erebusid_core::commit::Fr> {
     let raw = hex::decode(super::strip_hex_prefix(s))
         .map_err(|e| ErebusIdError::Usage(format!("randomness: invalid hex: {e}")))?;
     if raw.is_empty() {
-        return Err(ErebusIdError::Usage(
-            "randomness: empty hex".to_string(),
-        ));
+        return Err(ErebusIdError::Usage("randomness: empty hex".to_string()));
     }
     Ok(fr_from_be_bytes_mod(&raw))
 }

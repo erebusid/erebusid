@@ -136,7 +136,11 @@ pub fn run(args: &AccumulatorArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
                 "size": acc.len(),
             }))
         }
-        AccumulatorArgs::VerifyMembership { element, root, state } => {
+        AccumulatorArgs::VerifyMembership {
+            element,
+            root,
+            state,
+        } => {
             let bytes = super::parse_hex32(element, "element")?;
             let root_bytes = super::parse_hex32(root, "root")?;
             let st = load_state(Some(state))?;

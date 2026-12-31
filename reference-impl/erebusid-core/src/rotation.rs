@@ -247,11 +247,7 @@ pub struct Share {
 /// deterministically (SHA3-256 over [`TAG_SHAMIR`], the secret and the
 /// coefficient index) so the vectors are reproducible; production holders
 /// must draw them from a CSPRNG.
-pub fn split_secret(
-    secret: &[u8; 32],
-    threshold: usize,
-    total: usize,
-) -> Result<Vec<Share>> {
+pub fn split_secret(secret: &[u8; 32], threshold: usize, total: usize) -> Result<Vec<Share>> {
     if threshold == 0 || threshold > total || total == 0 {
         return Err(ErebusIdError::Usage(format!(
             "invalid Shamir parameters: threshold = {threshold}, total = {total}"
@@ -304,12 +300,19 @@ pub fn reconstruct_secret(shares: &[Share], threshold: usize) -> Result<[u8; 32]
             ));
         }
         if !indices.insert(s.index) {
-            return Err(ErebusIdError::Usage("duplicate Shamir share index".to_string()));
+            return Err(ErebusIdError::Usage(
+                "duplicate Shamir share index".to_string(),
+            ));
         }
     }
     let pts: Vec<(field::Fe, field::Fe)> = shares
         .iter()
-        .map(|s| (field::from_u64(s.index as u64), field::from_be_bytes(&s.value)))
+        .map(|s| {
+            (
+                field::from_u64(s.index as u64),
+                field::from_be_bytes(&s.value),
+            )
+        })
         .collect();
     // s = Σᵢ yᵢ · Π_{j≠i} xⱼ / (xⱼ − xᵢ)
     let mut acc: field::Fe = [0, 0, 0, 0];
@@ -510,7 +513,9 @@ mod tests {
         ));
         // …but fails closed when pk_old is revoked.
         let mut acc_rev = MerkleAccumulator::new();
-        acc_rev.add(&rot.pk_old).expect("accumulator add (unique leaf)");
+        acc_rev
+            .add(&rot.pk_old)
+            .expect("accumulator add (unique leaf)");
         assert!(matches!(verify_transcript(&rot, &acc_rev), Ok(false)));
     }
 

@@ -89,7 +89,11 @@ impl GraphFile {
 
 pub fn run(args: &WotArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
     match args {
-        WotArgs::Weight { graph, pk, threshold } => {
+        WotArgs::Weight {
+            graph,
+            pk,
+            threshold,
+        } => {
             let gf: GraphFile = load_graph(graph)?;
             let core = gf.to_core()?;
             let pk_bytes = super::parse_hex32(pk, "public key")?;
@@ -129,8 +133,7 @@ pub fn run(args: &WotArgs, _ctx: &Ctx) -> Result<serde_json::Value> {
 }
 
 fn load_graph(path: &std::path::Path) -> Result<GraphFile> {
-    let text = std::fs::read_to_string(path).map_err(|e| {
-        ErebusIdError::Usage(format!("cannot read graph {}: {e}", path.display()))
-    })?;
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| ErebusIdError::Usage(format!("cannot read graph {}: {e}", path.display())))?;
     serde_json::from_str(&text).map_err(|e| ErebusIdError::Usage(format!("graph file: {e}")))
 }

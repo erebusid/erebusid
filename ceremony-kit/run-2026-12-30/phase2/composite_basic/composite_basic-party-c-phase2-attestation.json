@@ -1,0 +1,11 @@
+{
+  "party": "Party C",
+  "phase": 2,
+  "circuit": "composite_basic",
+  "incoming_file": "composite_basic_party-b.zkey",
+  "incoming_sha256": "66aff6f4567f706750750a43297ebf8889555c6d5481b8efffea2fe63bf1bf20",
+  "output_file": "composite_basic_party-c.zkey",
+  "output_sha256": "389befadc8232338b929d8cad1a2f945c8e968837846b5cbab251b0b6ffd0a03",
+  "entropy_commitment_sha256": "aabe0a2daea95c3b5789192101e4882b76f5ce79fb12c28f1fdfda6e6480b429",
+  "completed_at_unix": 1798616568
+}

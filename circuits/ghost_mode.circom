@@ -1,350 +1,130 @@
 pragma circom 2.0.0;
 
 // ===========================================================================
-// ghost_mode.circom — §5.5, the flagship bundle (ErebusID v1.0)
-// One proof bundle asserting, simultaneously:
+// ghost_mode.circom — §5.5, the flagship bundle (ErebusID v1.0, EIP-0001 +
+// EIP-0002 + EIP-0003, vectors-1.2.0). ONE proof bundle asserting,
+// simultaneously:
 //
-//     "I am human. I am unique in this context. I am of legal age."
+//     "I am a live enrolled identity. I am unique in this context. I am of
+//      legal age. I am not revoked. I am not sanctioned."
 //
 // ...while revealing neither exact age, nor gender, nor nationality, nor
-// history, nor linking information across sessions. One proof, three
-// assurances, zero data — the anti-honeypot: even a total breach of the
-// verifier yields nothing, because nothing was stored.
+// history, nor ANY linking information across sessions — not even to the
+// verifier itself. One proof, five assurances, zero data — the
+// anti-honeypot: even a total breach of the verifier yields nothing,
+// because nothing was stored.
 // ===========================================================================
 //
-// APPENDIX A.0 DEVIATION NOTE (normative): the published test vectors hash
-// with SHA3-256 out of circuit (stand-in for the Poseidon instance P(x);
-// see manifest.json). In-circuit hashing IS Poseidon over the BLS12-381
-// scalar field per §3.2; the Pedersen opening is checked out of circuit
-// while the circuit binds (birthdate, r_b) via `birthBinding` — see
-// age_proof.circom. Poseidon constants frozen before Genesis.
+// EIP-0001: the age sub-statement uses CIVIL DAYS with a VERIFIER-computed
+// public maxBirthdate (the v1.0 365-day year drifted 4–5 days early).
 //
-// CONSTRAINT RULES (build requirements — at most ONE product of two signals
-// per constraint; the FOUR sub-statement flags are combined PAIRWISE via
-// intermediate signals — never a multi-signal product):
-//   pairAU <== age.valid * unique.valid;
-//   pairNS <== nr.valid * sanctions.valid;
-//   ghostValid <== pairAU * pairNS;
+// EIP-0002: all derivations are Poseidon — circuit, core and SDK agree
+// bit-for-bit; the registries are sparse Poseidon trees (§3); validity is
+// FORCED (no `valid` output — a failing sub-statement makes proving fail).
 //
-// NOTE: canonical Merkle templates are repeated from non_membership.circom
-// (a file containing `main` cannot be included; every circuit stays
-// standalone-compilable). Copies kept identical by the release tooling.
+// EIP-0003 (this build's binding fix): EVERYTHING derives from the one
+// secret `idSecret`:
+//   * idCommit = P(idSecret, 555) proven MEMBER of the identity registry
+//     (public idRoot) — the EIP-0002 build used UNRELATED secrets skCtx /
+//     pkMaster, letting anyone mint unlimited unique identities or dodge
+//     revocation with a fresh unbound key; closed.
+//   * nullifier = P(P(idSecret, 777, ctxField), 111, ctxField) — bound.
+//   * revokeLeaf = P(idCommit, 333), sanctions x = P(idCommit, 111) — bound.
+//   * sessionTag = P(idSecret, P(verifierPk, nonce, 888)) — scoped and
+//     non-enumerable (the EIP-0002 tag was matchable against the public
+//     WoT keys by anyone holding the nonce).
 
-// ---------------------------------------------------------------------------
-// HONEST STATUS — read before trusting anything below:
-//   * NOT YET COMPILED. circom is not bundled in the environment where this
-//     file was authored; no source in circuits/ has passed through the
-//     Circom 2 compiler. Treat every template as reviewable prose, not as a
-//     proven R1CS, until someone compiles it and publishes the build.
-//   * The Groth16 trusted-setup ceremony (§3.2) is PENDING. No proving key,
-//     verification key, or ceremony transcript exists; nothing here can
-//     produce or verify a live proof. Every Rust integration point fails
-//     closed with CircuitUnavailable (§10.4) — no pass is ever faked.
-//   * The final circuit source will be FROZEN via the frozen-circuits
-//     registry (§10.4) once the ceremony fixes the primitives (Poseidon
-//     constants, tag values). Until that freeze this file is a skeleton,
-//     not a commitment.
-// ---------------------------------------------------------------------------
+include "deps/erebusid_smt.circom";
 
-include "circomlib/poseidon.circom";
-include "circomlib/comparators.circom";
-include "circomlib/bitify.circom";
-
-
-
-// ---------------------------------------------------------------------------
-// Canonical templates (identical copies — see non_membership.circom)
-// ---------------------------------------------------------------------------
-
-template SparseMerkleMembership(depth) {
-    signal input root;
-    signal input leaf;
-    signal input indexBits[depth];
-    signal input siblings[depth];
-    signal output valid;
-
-    signal acc[depth + 1];
-    signal branchL[depth];
-    signal branchR[depth];
-    component h[depth];
-
-    acc[0] <== leaf;
-    for (var i = 0; i < depth; i++) {
-        // Single-product branch selection (constraint rule).
-        branchL[i] <== acc[i] + indexBits[i] * (siblings[i] - acc[i]);
-        branchR[i] <== siblings[i] + indexBits[i] * (acc[i] - siblings[i]);
-        h[i] = Poseidon(2);
-        h[i].inputs[0] <== branchL[i];
-        h[i].inputs[1] <== branchR[i];
-        acc[i + 1] <== h[i].out;
-    }
-
-    component eq = IsEqual();
-    eq.in[0] <== acc[depth];
-    eq.in[1] <== root;
-    valid <== eq.out;
-}
-
-template SparseMerkleNonMembership(depth) {
-    signal input root;
-    signal input element;
-    signal input indexBits[depth];
-    signal input siblings[depth];
-    signal input leafValue;
-    signal output valid;
-
-    component iz = IsZero();
-    iz.in <== leafValue;
-
-    component mem = SparseMerkleMembership(depth);
-    mem.root <== root;
-    mem.leaf <== leafValue;
-    for (var i = 0; i < depth; i++) {
-        mem.indexBits[i] <== indexBits[i];
-        mem.siblings[i] <== siblings[i];
-    }
-
-    signal pairValid;
-    pairValid <== iz.out * mem.valid;
-    valid <== pairValid;
-}
-
-// ---------------------------------------------------------------------------
-// Sub-statements (age §5.1, uniqueness §5.2, non-revocation §3.5/§4.5,
-// sanctions non-membership §5.3) — same bodies as composite_basic.circom.
-// ---------------------------------------------------------------------------
-
-template AgeSub() {
-    signal input currentEpoch;
-    signal input thresholdYears;
-    signal input birthBinding;
-    signal input birthdate;
-    signal input rB;
-    signal output valid;
-
-    component bind = Poseidon(2);
-    bind.inputs[0] <== birthdate;
-    bind.inputs[1] <== rB;
-    component eqBind = IsEqual();
-    eqBind.in[0] <== bind.out;
-    eqBind.in[1] <== birthBinding;
-
-    component bdBits = Num2Bits(64);
-    bdBits.in <== birthdate;
-    component ceBits = Num2Bits(64);
-    ceBits.in <== currentEpoch;
-
-    signal thresholdSeconds;
-    thresholdSeconds <== thresholdYears * 31536000;
-    signal ageSeconds;
-    ageSeconds <== currentEpoch - birthdate;
-
-    component ge = GreaterEqThan(64);
-    ge.in[0] <== ageSeconds;
-    ge.in[1] <== thresholdSeconds;
-    component noUnderflow = GreaterEqThan(64);
-    noUnderflow.in[0] <== currentEpoch;
-    noUnderflow.in[1] <== birthdate;
-
-    signal pairValid;
-    pairValid <== eqBind.out * noUnderflow.out;
-    valid <== pairValid * ge.out;
-}
-
-template UniqueSub() {
-    signal input nullifier;
-    signal input registryRoot;
-    signal input wotRoot;
-    signal input thresholdT;
-    signal input verifierNonce;
-    signal input skCtx;
-    signal input ctxField;
-    signal input nmSiblings[32];
-    signal input nmLeafValue;
-    signal input wotSiblings[32];
-    signal input wotIndexBits[32];
-    signal input w;
-    signal output valid;
-
-    // Nullifier bound to the verifier nonce (§5.4 replay defeat).
-    component nf = Poseidon(4);
-    nf.inputs[0] <== skCtx;
-    nf.inputs[1] <== 111;
-    nf.inputs[2] <== ctxField;
-    nf.inputs[3] <== verifierNonce;
-    component eqN = IsEqual();
-    eqN.in[0] <== nf.out;
-    eqN.in[1] <== nullifier;
-
-    component nidx = Num2Bits(32);
-    nidx.in <== nullifier;
-    component nm = SparseMerkleNonMembership(32);
-    nm.root <== registryRoot;
-    nm.element <== nullifier;
-    for (var i = 0; i < 32; i++) {
-        nm.indexBits[i] <== nidx.out[i];
-        nm.siblings[i] <== nmSiblings[i];
-    }
-    nm.leafValue <== nmLeafValue;
-
-    component ge = GreaterEqThan(64);
-    ge.in[0] <== w;
-    ge.in[1] <== thresholdT;
-    component mem = SparseMerkleMembership(32);
-    mem.root <== wotRoot;
-    mem.leaf <== w;
-    for (var i = 0; i < 32; i++) {
-        mem.indexBits[i] <== wotIndexBits[i];
-        mem.siblings[i] <== wotSiblings[i];
-    }
-
-    signal pairValid;
-    pairValid <== nm.valid * mem.valid;
-    signal withThreshold;
-    withThreshold <== pairValid * ge.out;
-    valid <== withThreshold * eqN.out;
-}
-
-template NonRevocationSub() {
-    signal input accRoot;
-    signal input pk;
-    signal input siblings[32];
-    signal input leafValue;
-    signal output valid;
-
-    component leaf = Poseidon(2);
-    leaf.inputs[0] <== pk;
-    leaf.inputs[1] <== 333;
-
-    component idx = Num2Bits(32);
-    idx.in <== leaf.out;
-
-    component nm = SparseMerkleNonMembership(32);
-    nm.root <== accRoot;
-    nm.element <== leaf.out;
-    for (var i = 0; i < 32; i++) {
-        nm.indexBits[i] <== idx.out[i];
-        nm.siblings[i] <== siblings[i];
-    }
-    nm.leafValue <== leafValue;
-
-    valid <== nm.valid;
-}
-
-// §5.3: "not sanctioned" — the holder's element x = P(pk) is not in the
-// sanctions accumulator; the issuer learns nothing.
-template SanctionsSub() {
-    signal input sanctionsRoot;
-    signal input x;
-    signal input siblings[32];
-    signal input leafValue;
-    signal output valid;
-
-    component idx = Num2Bits(32);
-    idx.in <== x;
-    component nm = SparseMerkleNonMembership(32);
-    nm.root <== sanctionsRoot;
-    nm.element <== x;
-    for (var i = 0; i < 32; i++) {
-        nm.indexBits[i] <== idx.out[i];
-        nm.siblings[i] <== siblings[i];
-    }
-    nm.leafValue <== leafValue;
-
-    valid <== nm.valid;
-}
-
-// ---------------------------------------------------------------------------
-// Ghost-mode main (§5.5): all four sub-statements, ONE verifier_nonce.
-// ---------------------------------------------------------------------------
 
 template GhostModeMain() {
-    // public
-    signal input verifierNonce;     // the single replay-defeating nonce
-    signal input currentEpoch;
-    signal input thresholdYears;
-    signal input birthBinding;
-    signal input nullifier;
-    signal input registryRoot;
-    signal input wotRoot;
-    signal input thresholdT;
-    signal input accRoot;
-    signal input pk;
-    signal input sanctionsRoot;
-    // private
-    signal input birthdate;
-    signal input rB;
-    signal input skCtx;
-    signal input ctxField;
-    signal input nmSiblings[32];
-    signal input nmLeafValue;
-    signal input wotSiblings[32];
-    signal input wotIndexBits[32];
-    signal input w;
-    signal input revSiblings[32];
-    signal input revLeafValue;
-    signal input sanSiblings[32];
-    signal input sanLeafValue;
+    // Public.
+    signal input registryRoot;  // public: the context's registry root
+    signal input ctxField;      // public: ctx as a field element
+    signal input nullifier;     // public: N = P(zkCtx, 111, ctxField)
+    signal input accRoot;       // public: the revocation accumulator root
+    signal input sanctionsRoot; // public: the sanctions accumulator root
+    signal input maxBirthdate;  // public: civil-days cutoff, verifier-computed
+    signal input birthBinding;  // public: P(birthdateDays, rB)
+    signal input sessionTag;    // public: P(idSecret, sessionScope)
+    signal input idRoot;        // public: the identity-registry root
 
-    signal output valid;
+    // Secret.
+    signal input idSecret;              // secret: P(Fr(skMaster), 444)
+    signal input siblingsId[48];        // secret: identity-registry path
+    signal input verifierPk;            // secret in the proof (public knowledge)
+    signal input verifierNonce;         // secret in the proof (public challenge)
+    signal input birthdateDays;         // secret: civil days since 1900-01-01
+    signal input rB;                    // secret: commitment opening randomness
+    signal input siblingsU[48];         // secret: uniqueness witness path
+    signal input siblingsR[48];         // secret: non-revocation witness path
+    signal input siblingsS[48];         // secret: sanctions witness path
 
-    // x = P(pk): the sanctions-set element (§5.3), bound to this proof's pk.
-    component xhash = Poseidon(2);
-    xhash.inputs[0] <== pk;
-    xhash.inputs[1] <== 111;
-
-    component age = AgeSub();
-    age.currentEpoch <== currentEpoch;
-    age.thresholdYears <== thresholdYears;
-    age.birthBinding <== birthBinding;
-    age.birthdate <== birthdate;
-    age.rB <== rB;
-
-    component unique = UniqueSub();
-    unique.nullifier <== nullifier;
-    unique.registryRoot <== registryRoot;
-    unique.wotRoot <== wotRoot;
-    unique.thresholdT <== thresholdT;
-    unique.verifierNonce <== verifierNonce;
-    unique.skCtx <== skCtx;
-    unique.ctxField <== ctxField;
-    for (var i = 0; i < 32; i++) {
-        unique.nmSiblings[i] <== nmSiblings[i];
-        unique.wotSiblings[i] <== wotSiblings[i];
-        unique.wotIndexBits[i] <== wotIndexBits[i];
+    // --- identity binding (EIP-0003 §1): the WHOLE bundle is about THE
+    //     enrolled identity behind idSecret ---
+    component idc = IdCommitment();
+    idc.idSecret <== idSecret;
+    component mem = SmtMembership(48);
+    mem.root <== idRoot;
+    mem.key <== idc.idCommit;
+    mem.leaf <== 1;
+    for (var i = 0; i < 48; i++) {
+        mem.siblings[i] <== siblingsId[i];
     }
-    unique.nmLeafValue <== nmLeafValue;
-    unique.w <== w;
 
-    component nr = NonRevocationSub();
-    nr.accRoot <== accRoot;
-    nr.pk <== pk;
-    for (var i = 0; i < 32; i++) {
-        nr.siblings[i] <== revSiblings[i];
+    // --- session binding (EIP-0003 §2): one scoped tag binds the bundle ---
+    component sb = ScopedSession();
+    sb.idSecret <== idSecret;
+    sb.verifierPk <== verifierPk;
+    sb.verifierNonce <== verifierNonce;
+    sb.sessionTag === sessionTag;
+
+    // --- age (§5.1, EIP-0001) ---
+    component hb = ErebusPoseidon(2);
+    hb.inputs[0] <== birthdateDays;
+    hb.inputs[1] <== rB;
+    hb.out === birthBinding;
+    component le = LessEqThan(32);
+    le.in[0] <== birthdateDays;
+    le.in[1] <== maxBirthdate;
+    le.out === 1; // forced: no eligible-0 proof can be minted
+
+    // --- uniqueness (§5.2, EIP-0002 + EIP-0003): in-circuit nullifier ---
+    component ck = ZkContextSecret();
+    ck.idSecret <== idSecret;
+    ck.ctxField <== ctxField;
+    component nf = ZkNullifier();
+    nf.skCtx <== ck.zkCtx;
+    nf.ctxField <== ctxField;
+    nf.nullifier === nullifier;
+    component smtU = SmtNonMembership(48);
+    smtU.root <== registryRoot;
+    smtU.key <== nullifier;
+    for (var i = 0; i < 48; i++) {
+        smtU.siblings[i] <== siblingsU[i];
     }
-    nr.leafValue <== revLeafValue;
 
-    component san = SanctionsSub();
-    san.sanctionsRoot <== sanctionsRoot;
-    san.x <== xhash.out;
-    for (var i = 0; i < 32; i++) {
-        san.siblings[i] <== sanSiblings[i];
+    // --- non-revocation (§4.5): leaf keyed by the bound idCommit ---
+    component leaf = ErebusPoseidon(2);
+    leaf.inputs[0] <== idc.idCommit;
+    leaf.inputs[1] <== 333; // ZK_TAG_REVOKE_LEAF
+    component smtR = SmtNonMembership(48);
+    smtR.root <== accRoot;
+    smtR.key <== leaf.out;
+    for (var i = 0; i < 48; i++) {
+        smtR.siblings[i] <== siblingsR[i];
     }
-    san.leafValue <== sanLeafValue;
 
-    // Pairwise flag combination (constraint rule): four flags, two
-    // intermediate pair products, one final product — each in its own
-    // quadratic constraint.
-    signal pairAU;
-    pairAU <== age.valid * unique.valid;
-    signal pairNS;
-    pairNS <== nr.valid * san.valid;
-    signal ghostValid;
-    ghostValid <== pairAU * pairNS;
-
-    valid <== ghostValid;
+    // --- sanctions clearance (§5.3): x = P(idCommit, 111) ---
+    component x = ErebusPoseidon(2);
+    x.inputs[0] <== idc.idCommit;
+    x.inputs[1] <== 111; // ZK_TAG_SANCTIONS
+    component smtS = SmtNonMembership(48);
+    smtS.root <== sanctionsRoot;
+    smtS.key <== x.out;
+    for (var i = 0; i < 48; i++) {
+        smtS.siblings[i] <== siblingsS[i];
+    }
 }
 
-component main {public [verifierNonce, currentEpoch, thresholdYears, birthBinding,
-            nullifier, registryRoot, wotRoot, thresholdT, accRoot, pk,
-            sanctionsRoot]} = GhostModeMain();
+component main {public [registryRoot, ctxField, nullifier, accRoot, sanctionsRoot, maxBirthdate, birthBinding, sessionTag, idRoot]} = GhostModeMain();

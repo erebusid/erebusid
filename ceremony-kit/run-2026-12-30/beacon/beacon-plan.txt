@@ -1,0 +1,5 @@
+# drand beacon plan (League of Entropy chain 8990e7a9aaed…, 30s/round)
+BEACON_ROUND=6772619
+# current round: 6772518; collect once the round exists (≈ 3000s) and promptly
+# (drand serves a sliding window of recent rounds).
+# The round number is FIXED HERE, before any contribution is processed.

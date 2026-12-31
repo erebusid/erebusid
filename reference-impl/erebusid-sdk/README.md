@@ -2,13 +2,16 @@
 
 WebAssembly SDK for ErebusID v1.0 — install with
 `npm install erebusid-sdk`. See
-[examples/age-gate.md](examples/age-gate.md) for the three-line age gate.
+[examples/age-gate.md](examples/age-gate.md) for the age gate — five
+lines of code, nothing else.
 
-Integer inputs to `commit`, `buildAgeProofInputs`, and
-`buildGhostModeInputs` must be JavaScript `bigint` values in the unsigned
-64-bit range (`0n` through `18446744073709551615n`). Invalid types throw
-`TypeError`; negative or out-of-range values throw `RangeError`. Values are
-checked before conversion, never truncated.
+Integer inputs to `commit` and the builders must be JavaScript `bigint`
+values in the unsigned 64-bit range (`0n` through `18446744073709551615n`).
+Invalid types throw `TypeError`; negative or out-of-range values throw
+`RangeError`. Values are checked before conversion, never truncated.
+The witness JSON the builders return carries 254-bit field elements as
+DECIMAL STRINGS (the circom prover convention) — never convert them to JS
+numbers. Roots and nullifiers on the wire are 32-byte lowercase hex.
 
 ## Surface
 
@@ -22,9 +25,13 @@ Exactly the contract surface, all functions pure, all JSON camelCase
 | `commit(m, r)` | §3.4 | Pedersen in G1 of BLS12-381, vector format |
 | `verifyEd25519(pk, msg, sig)` | §3.2 | never throws, never panics |
 | `accumulatorRootFromLeaves(leaves)` | §3.5 | vector encoding A.5, cross-checked vs core |
-| `buildAgeProofInputs(...)` | §5.1 | circom witness inputs |
-| `buildUniquenessInputs(...)` | §5.2 | circom witness inputs (B.2) |
-| `buildGhostModeInputs(...)` | §5.5 | flagship bundle inputs |
+| `buildAgeProofInputs(birthdateDays, rB, maxBirthdate)` | §5.1 | EIP-0001/0002 witness — the compiled age_proof input JSON; fails closed if ineligible |
+| `buildUniquenessInputs(skMaster, ctx, registryNullifiers, verifierNonce, pkMaster)` | §5.2 | EIP-0002 witness: Poseidon nullifier + SMT non-membership path computed FROM the registry nullifiers you pass; fails closed with `NullifierSeen` |
+| `buildNonRevocationInputs(pk, nonce, revokedPks)` / `buildNonMembershipInputs(pk, nonce, sanctionedPks)` | §4.5/§5.3 | EIP-0002 witnesses against the revocation / sanctions accumulators |
+| `buildCompositeBasicInputs(...)` | §5.4 | age ∧ unique ∧ non-revoked, one nonce |
+| `buildGhostModeInputs(...)` | §5.5 | flagship bundle: + sanctions clearance; all sibling paths included |
+| `civilDaysFromDate(y,m,d)` / `maxBirthdateDays(today,years)` | §5.1 | EIP-0001 civil-day arithmetic — the VERIFIER's cutoff helpers |
+| `deriveZkNullifier(skMaster, ctx)` | §3.3 | EIP-0002 operative Poseidon nullifier (registry record) |
 
 ## Security posture
 
@@ -70,37 +77,45 @@ import { deriveNullifier } from "erebusid-sdk";
 
 ## Integration rules (normative for integrators)
 
-1. **Public inputs belong to the verifier.** `currentEpoch`, the age
-   threshold and the accumulator root are set by the code that VERIFIES
-   the proof — never taken from the client. Reject any proof whose
-   `currentEpoch` differs from the verifier's clock by more than 300 s.
-2. **Witness inputs are secrets.** `AgeProofInputs.birthdate` and `.rB`
+1. **Public inputs belong to the verifier.** `maxBirthdate` (the age
+   cutoff), the registry roots (`registryRoot`, `accRoot`, `sanctionsRoot`,
+   `idRoot`) and the session challenge are set by the code that VERIFIES
+   the proof — never taken from the client. The verifier computes
+   `maxBirthdate` with `civilDaysFromDate`/`maxBirthdateDays` from ITS
+   clock (EIP-0001, shipped).
+2. **Witness inputs are secrets.** `idSecret`, `birthdateDays` and `rB`
    (like all key material) never leave the device: no logging, no server
    serialization — they flow into the local prover only.
 3. **JS memory caveat (honest).** Strings crossing the WASM boundary
    cannot be scrubbed from JS memory (GC-managed, immutable). Prefer the
    byte-array API and zeroize after use; the long-term mitigation is
    non-extractable key isolation (dedicated worker / enclave).
-4. **A proof of `valid = 0` still verifies.** Groth16 proves the
-   computation, not the outcome: the verifier MUST check that the public
-   validity signal is `1`. (Planned EIP: constrain `valid === 1`
-   in-circuit, so a non-eligible witness fails at proving time.)
-5. **Merkle root binding (planned EIP, future vector revision).** The current
-   odd-last-duplication fold admits shape collisions
-   (`[a,b,c] ≡ [a,b,c,c]`). Corrected root:
-   `SHA3-256("erebusid:root:" ‖ leaf-count as 8-byte BIG-ENDIAN ‖ folded)`.
-   Until vectors are regenerated, verify only against roots whose leaf
-   count is known out-of-band.
-6. **Age threshold must be civil (planned EIP).** The 365-day year
-   drifts 4–5 days over 18 years. Revision: the verifier computes
-   `maxBirthdate` (today minus N civil years) and the circuit proves
-   `birthdate ≤ maxBirthdate` — the verifier never learns the birthdate.
-   Dates will be encoded as days since 1900-01-01 (always positive),
-   which also fixes pre-1970 birthdates (negative Unix epochs).
+4. **Validity is FORCED in-circuit (shipped, EIP-0001 §2).** There is no
+   `valid` signal to check: a witness whose sub-statements fail (minor,
+   already registered, revoked, sanctioned) has NO satisfying assignment
+   and proving fails outright. Nothing to check, nothing to forget.
+5. **Merkle root binding (EIP-0001 §(a) — status: PLANNED, not shipped).**
+   The odd-last-duplication fold admits shape collisions
+   (`[a,b,c] ≡ [a,b,c,c]`); the count-bound root
+   `SHA3-256("erebusid:root:" ‖ leaf-count ‖ folded)` is specified but
+   NOT implemented in `erebusid-core` yet — EIP-0001's §(a) claims are
+   therefore marked superseded-until-implemented (see EIP-0001 status
+   banner). The OPERATIVE registry trees are the sparse Poseidon SMTs
+   (EIP-0002 §3), which do not use that fold.
+6. **Age threshold must be civil (shipped, EIP-0001).** The verifier
+   computes `maxBirthdate` (today minus N civil years, Feb 29 clamped to
+   Feb 28) and the circuit proves `birthdate ≤ maxBirthdate` — the
+   verifier never learns the birthdate. Dates are days since
+   1900-01-01 (always positive), which also fixes pre-1970 birthdates.
 7. **`package.json` after build.** `wasm-pack` rewrites several fields
    (including `sideEffects: ["./snippets/*"]` when snippets are
    generated) — that is correct and required. Always inspect the
    generated manifest with `npm pack --dry-run` before publishing.
+8. **EIP-0003 identity binding (shipped).** Every identity assertion
+   derives from `idSecret`; builders fail closed unless the identity's
+   `idCommit` is enrolled in the identity registry. The scoped
+   `sessionTag` must be checked for freshness by the verifier (reject a
+   reused tag for the same `(verifierPk, nonce)` scope).
 
 ## Tests (golden vectors)
 

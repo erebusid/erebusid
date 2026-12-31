@@ -41,40 +41,48 @@ pub mod constants;
 pub mod error;
 pub mod genesis;
 pub mod governance;
+pub mod groth16;
 #[cfg(feature = "hw")]
 pub mod hw;
 pub mod keys;
 pub mod nullifier;
+pub mod poseidon;
 pub mod puzzle;
 pub mod rotation;
 pub mod serde_hex64;
+pub mod smt;
 #[cfg(all(feature = "v2-pq", not(target_arch = "wasm32")))]
 pub mod v2;
 #[cfg(all(feature = "v3-pq", not(target_arch = "wasm32")))]
 pub mod v3;
 pub mod vouch;
 pub mod wot;
+pub mod zk;
 
 // ---------------------------------------------------------------------------
 // Re-exports: the stable public surface other crates (net / cli / sdk) use.
 // ---------------------------------------------------------------------------
 
-pub use accumulator::{MerkleAccumulator, MembershipProof, NonMembershipProof, PathStep};
+pub use accumulator::{
+    MembershipProof, MerkleAccumulator, NonMembershipProof, PathStep, PoseidonAccumulator,
+    PoseidonMembershipProof, PoseidonNonMembershipProof, PoseidonPathStep,
+};
 pub use audit::{AuditLedger, AuditOutcome, LivenessChallenge, LivenessResponse};
 pub use commit::Commitment;
 pub use constants::{
-    BOOTSTRAP_MEDIAN_DEPTH, DEAD_MAN_SWITCH_MONTHS, DEFAULT_AGE_THRESHOLD_YEARS,
-    DEPTH_DECAY_GAMMA, EIP_REVIEW_WINDOW_DAYS, FAN_OUT_SIGMA, GENESIS_SUPPLY,
-    GOV_CONSTITUTIONAL_THRESHOLD, GOV_HARD_FORK_THRESHOLD, GOV_PARAM_THRESHOLD,
-    GUARDIANS_DEFAULT, SECONDS_PER_YEAR, SHAMIR_THRESHOLD, TAG_EMPTY_ROOT, TAG_GENESIS_CHALLENGE,
-    TAG_GOVERNANCE, TAG_H_GENERATOR, TAG_HEIR, TAG_KEY_SALT, TAG_LEAF, TAG_NULLIFIER,
-    TAG_PQ_COMBINER, TAG_PQ_COMBINER_V2, TAG_REVOKE, TAG_ROTATE, TAG_SHAMIR, TAG_VOUCH,
-    TAG_VOUCH_REQUEST, VOUCH_CANDIDATES, VOUCH_THRESHOLD,
+    BOOTSTRAP_MEDIAN_DEPTH, DEAD_MAN_SWITCH_MONTHS, DEFAULT_AGE_THRESHOLD_YEARS, DEPTH_DECAY_GAMMA,
+    EIP_REVIEW_WINDOW_DAYS, FAN_OUT_SIGMA, GENESIS_SUPPLY, GOV_CONSTITUTIONAL_THRESHOLD,
+    GOV_HARD_FORK_THRESHOLD, GOV_PARAM_THRESHOLD, GUARDIANS_DEFAULT, SECONDS_PER_YEAR,
+    SHAMIR_THRESHOLD, TAG_EMPTY_ROOT, TAG_GENESIS_CHALLENGE, TAG_GOVERNANCE, TAG_HEIR,
+    TAG_H_GENERATOR, TAG_KEY_SALT, TAG_LEAF, TAG_NULLIFIER, TAG_PQ_COMBINER, TAG_PQ_COMBINER_V2,
+    TAG_REVOKE, TAG_ROTATE, TAG_SHAMIR, TAG_VOUCH, TAG_VOUCH_REQUEST, VOUCH_CANDIDATES,
+    VOUCH_THRESHOLD,
 };
 pub use error::ErebusIdError;
 pub use genesis::{
-    activate_heir, verify_burn, verify_heir_designation, BurnTranscript, DistributionMechanism,
-    GenesisAttestation, GenesisKeybook, HeirDesignation, GENESIS_FAREWELL,
+    activate_heir, genesis_issuer_marker, verify_burn, verify_heir_designation, BurnTranscript,
+    DistributionMechanism, GenesisAttestation, GenesisKeybook, GenesisWindow, HeirDesignation,
+    GENESIS_FAREWELL,
 };
 pub use governance::{
     sign_signal, tally, tally_with_ledger, verify_signal, Eip, EipClass, EipStatus,
@@ -86,24 +94,34 @@ pub use hw::{
     LEDGER_INS_SIGN, LEDGER_SW_OK, TREZOR_BRIDGE_URL,
 };
 pub use keys::{
-    context_key, enroll, hybrid_envelope, verify_ed25519, Identity, MasterKey,
+    civil_age_gate, civil_date_from_days, civil_days_from_date, context_key, enroll,
+    hybrid_envelope, max_birthdate_days, verify_ed25519, Identity, MasterKey,
 };
 pub use nullifier::{nullifier, nullifier_from_context_key, NullifierRecord, NullifierRegistry};
+pub use poseidon::{poseidon, poseidon2};
 pub use puzzle::{
     meets_target, proof_hash, verify_preimage, ChallengeRegistry, COMMITMENT, MAX_SOLVERS,
     SPACE_BITS,
 };
 pub use rotation::{RotationTranscript, Share};
+pub use smt::{SlotCollision, SmtWitness, SparsePoseidonTree, SMT_DEPTH};
 #[cfg(all(feature = "v2-pq", not(target_arch = "wasm32")))]
 pub use v2::{
     envelope_v2_pq_only, mldsa65_keypair, mldsa65_sign, mldsa65_verify, mldsa_binding,
     open_envelope_v2, pq_only_combine, sign_rotation_transcript_v2, verify_rotation_transcript_v2,
     PqEnvelopeV2Blob, MLDSA65_SIG_BYTES, MLDSA65_SK_BYTES, MLDSA65_VK_BYTES,
 };
-pub use wot::{Attestation, AttestationGraph, SlashingState};
 #[cfg(all(feature = "v3-pq", not(target_arch = "wasm32")))]
 pub use v3::{
     slhdsa128s_keypair, slhdsa128s_sign, slhdsa128s_verify, source_commitment_of, CircuitVerifier,
     Ed25519V1SlotVerifier, FrozenCircuit, FrozenCircuitRegistry, PqNativeSnarkVerifier,
     SLHDSA128S_SIG_BYTES, SLHDSA128S_SK_BYTES, SLHDSA128S_VK_BYTES,
+};
+pub use wot::{Attestation, AttestationGraph, SlashingState};
+pub use zk::{
+    ctx_field, fr_from_decimal, id_commit, id_secret, revoke_leaf, sanctions_element,
+    session_scope, session_tag, wot_leaf, zk_birth_binding, zk_context_secret, zk_nullifier,
+    zk_nullifier_from_context_key, zk_nullifier_hex, ZK_TAG_CTX_SECRET, ZK_TAG_ID_COMMIT,
+    ZK_TAG_ID_SECRET, ZK_TAG_NULLIFIER, ZK_TAG_REVOKE_LEAF, ZK_TAG_SANCTIONS, ZK_TAG_SESSION_SCOPE,
+    ZK_TAG_WOT_LEAF,
 };
