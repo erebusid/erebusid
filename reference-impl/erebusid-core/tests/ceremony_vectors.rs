@@ -73,10 +73,7 @@ fn ceremony_proofs_verify_in_pure_rust() {
 fn manifest_hashes_match_published_files() {
     let man: Value = serde_json::from_str(&load("manifest.json")).expect("manifest.json: JSON");
     let files = man["files"].as_object().expect("manifest.files object");
-    assert!(
-        files.len() >= 19,
-        "v1.1 publishes 6×(vkey+proof+public)+transcript"
-    );
+    assert!(files.len() >= 19, "v1.1 publishes 6×(vkey+proof+public)+transcript");
     for (name, want) in files {
         let want = want.as_str().expect("hash string");
         let got = sha256_hex(&read_bytes(name));
@@ -89,48 +86,19 @@ fn manifest_hashes_match_published_files() {
 /// Entropy chain, with the round fixed before any contribution.
 #[test]
 fn external_beacon_record_is_self_consistent() {
-    let tr: Value =
-        serde_json::from_str(&load("ceremony_transcript.json")).expect("transcript JSON");
-    assert_eq!(
-        tr["version"].as_str().unwrap_or(""),
-        "1.1",
-        "vector set version"
-    );
+    let tr: Value = serde_json::from_str(&load("ceremony_transcript.json")).expect("transcript JSON");
+    assert_eq!(tr["version"].as_str().unwrap_or(""), "1.1", "vector set version");
     let beacon = &tr["beacon"];
     let sig = beacon["signature"].as_str().expect("beacon.signature");
-    assert_eq!(
-        sig.len(),
-        192,
-        "drand signature must be 192 hex chars (BLS G2)"
-    );
-    assert!(
-        sig.chars().all(|c| c.is_ascii_hexdigit()),
-        "signature must be hex"
-    );
-    let recorded = beacon["sha256_signature_hex"]
-        .as_str()
-        .expect("sha256_signature_hex");
-    assert_eq!(
-        sha256_hex(sig.as_bytes()),
-        recorded,
-        "sha256(signature) mismatch"
-    );
-    assert!(
-        beacon["round"].as_u64().unwrap_or(0) > 0,
-        "round must be positive"
-    );
+    assert_eq!(sig.len(), 192, "drand signature must be 192 hex chars (BLS G2)");
+    assert!(sig.chars().all(|c| c.is_ascii_hexdigit()), "signature must be hex");
+    let recorded = beacon["sha256_signature_hex"].as_str().expect("sha256_signature_hex");
+    assert_eq!(sha256_hex(sig.as_bytes()), recorded, "sha256(signature) mismatch");
+    assert!(beacon["round"].as_u64().unwrap_or(0) > 0, "round must be positive");
     let authority = beacon["authority"].as_str().expect("authority");
-    assert!(
-        authority.contains("8990e7a9"),
-        "authority must pin the League of Entropy chain"
-    );
-    assert!(
-        tr["honesty_note"]
-            .as_str()
-            .unwrap_or_default()
-            .contains("NOT achieved"),
-        "the honesty note must state the distributed-trust limit"
-    );
+    assert!(authority.contains("8990e7a9"), "authority must pin the League of Entropy chain");
+    assert!(tr["honesty_note"].as_str().unwrap_or_default().contains("NOT achieved"),
+        "the honesty note must state the distributed-trust limit");
 }
 
 /// The transcript binds each published vkey to its ceremony chain: the
@@ -138,33 +106,22 @@ fn external_beacon_record_is_self_consistent() {
 /// carries the full provenance (r1cs, phase-1 ptau, final zkey).
 #[test]
 fn transcript_binds_vkeys_to_ceremony_chains() {
-    let tr: Value =
-        serde_json::from_str(&load("ceremony_transcript.json")).expect("transcript JSON");
+    let tr: Value = serde_json::from_str(&load("ceremony_transcript.json")).expect("transcript JSON");
     let chains = tr["chains"].as_object().expect("chains object");
     assert_eq!(chains.len(), 6, "all six circuits must be chain-bound");
     for c in CIRCUITS {
         let ch = &chains[c];
-        let want = ch["final_vkey_sha256"]
-            .as_str()
+        let want = ch["final_vkey_sha256"].as_str()
             .unwrap_or_else(|| panic!("{c}: missing final_vkey_sha256"));
         let got = sha256_hex(&read_bytes(&format!("{c}_vkey.json")));
-        assert_eq!(
-            got, want,
-            "{c}: published vkey is not the ceremony chain's vkey"
-        );
+        assert_eq!(got, want, "{c}: published vkey is not the ceremony chain's vkey");
         for field in ["r1cs_sha256", "ptau_sha256", "final_zkey_sha256"] {
-            assert!(
-                ch[field].as_str().map(|s| s.len() == 64).unwrap_or(false),
-                "{c}: missing/short {field}"
-            );
+            assert!(ch[field].as_str().map(|s| s.len() == 64).unwrap_or(false),
+                "{c}: missing/short {field}");
         }
         let steps = ch["steps"].as_array().expect("steps array");
         assert_eq!(steps.len(), 4, "{c}: coordinator setup + A + B + C");
-        assert!(
-            steps
-                .iter()
-                .all(|s| s["sha256"].as_str().map(|h| h.len() == 64).unwrap_or(false)),
-            "{c}: every chain step must be hash-listed"
-        );
+        assert!(steps.iter().all(|s| s["sha256"].as_str().map(|h| h.len() == 64).unwrap_or(false)),
+            "{c}: every chain step must be hash-listed");
     }
 }
