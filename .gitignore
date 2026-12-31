@@ -8,6 +8,7 @@ reference-impl/pkg/
 # Node
 node_modules/
 package-lock.json
+!circuits/package-lock.json
 
 # Editor / OS noise
 .DS_Store
