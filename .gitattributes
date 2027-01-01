@@ -1,0 +1,13 @@
+# Normalize line endings: LF everywhere — the test suite verifies the
+# SHA-256 of the published ceremony vectors byte-for-byte; a Windows
+# checkout with CRLF would break those hashes (and re-wrap text files).
+* text=auto eol=lf
+
+# Explicit binaries — never normalize
+*.pdf binary
+*.png binary
+*.jpg binary
+*.wasm binary
+*.zip binary
+*.gz binary
+*.tgz binary
