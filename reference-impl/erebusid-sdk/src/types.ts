@@ -29,13 +29,26 @@ export interface ContextKeyResult {
   skCtx: string;
 }
 
-/** Result of a nullifier derivation. Safe to publish (§7.3). */
+/**
+ * Result of a nullifier derivation. Safe to publish (§7.3).
+ *
+ * Plain object returned by BOTH `deriveNullifier` (SHA3, §3.3) and
+ * `deriveZkNullifier` (the EIP-0002 operative Poseidon nullifier) —
+ * same container since 1.1.1 (1.1.0 leaked a JS `Map`, with an
+ * undocumented extra `ctxField` on the zk variant). The context field
+ * element used by the circuits is a witness-builder output
+ * (`UniquenessInputs.ctxField`, `CompositeBasicInputs.ctxField`, …),
+ * not a nullifier field.
+ */
 export interface NullifierResult {
   /** The nullifier, 64 lower-case hex chars (32 bytes). */
   nullifier: string;
 }
 
-/** EIP-0003 — the public identity commitment (enrollment value). */
+/**
+ * EIP-0003 — the public identity commitment (enrollment value), returned
+ * by `identityCommitment` as a plain object (1.1.0 leaked a JS `Map`).
+ */
 export interface IdentityCommitmentResult {
   /** `idCommit = P(idSecret, 555)`, 64 lower-case hex chars. */
   idCommit: string;

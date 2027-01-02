@@ -442,16 +442,30 @@ pub struct UniquenessInputs {
     pub siblings: Vec<String>,
 }
 
+/// Output of [`identity_commitment`] — `{ idCommit }` (EIP-0003 §3).
+#[derive(Debug, Clone, Serialize, Deserialize, tsify::Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct IdentityCommitmentOut {
+    /// `idCommit = P(idSecret, 555)`, 64 lower-case BE hex chars — the
+    /// identity-registry leaf that enrollment publishes.
+    pub id_commit: String,
+}
+
 /// The PUBLIC identity commitment `idCommit = P(idSecret, 555)` (BE hex) —
 /// what enrollment publishes (signed by the master key) and what the
 /// identity-registry tree accumulates. One commitment per master key.
+/// Returns `{ idCommit }` as a plain object (1.1.0 returned a JS `Map`
+/// holding the same value — container bug, fixed in 1.1.1).
 #[wasm_bindgen(js_name = "identityCommitment")]
 pub fn identity_commitment(sk_master_hex: &str) -> Result<JsValue, JsValue> {
     let sk = decode32(sk_master_hex, "skMaster").map_err(to_js)?;
     let mut sk = sk;
     let commit = erebusid_core::zk::id_commit(erebusid_core::zk::id_secret(&sk));
     sk.fill(0); // the master key never leaves the call frame
-    json(&serde_json::json!({ "idCommit": fr_to_be_hex(commit) })).map_err(to_js)
+    json(&IdentityCommitmentOut {
+        id_commit: fr_to_be_hex(commit),
+    })
+    .map_err(to_js)
 }
 
 /// Build §5.2 inputs (EIP-0003). `registry_nullifiers_hex` are the
@@ -1065,7 +1079,12 @@ pub fn max_birthdate_days_js(today_days: i64, years: u32) -> i64 {
 /// EIP-0003 — the OPERATIVE registry nullifier
 /// `P(P(idSecret, 777, ctxField), 111, ctxField)` (BE hex, the §7.3
 /// record). The SHA3 nullifier of [`derive_nullifier`] stays for the
-/// frozen v1.0 vectors only; networks register THIS value.
+/// frozen v1.0 vectors only; networks register THIS value. Returns
+/// `{ nullifier }` — the same container as [`derive_nullifier`]; the
+/// context field element lives in the witness builders' output
+/// (`UniquenessInputs.ctxField` and friends), not in this record.
+/// 1.1.0 returned a JS `Map` with an undocumented extra `ctxField`
+/// (container bug, fixed in 1.1.1).
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen(js_name = "deriveZkNullifier")]
 pub fn derive_zk_nullifier_js(sk_master_hex: &str, ctx: &str) -> Result<JsValue, JsValue> {
@@ -1073,9 +1092,8 @@ pub fn derive_zk_nullifier_js(sk_master_hex: &str, ctx: &str) -> Result<JsValue,
     let mut sk = sk;
     let nullifier = erebusid_core::zk::zk_nullifier(&sk, ctx);
     sk.fill(0);
-    json(&serde_json::json!({
-        "nullifier": erebusid_core::poseidon::fr_to_be_hex(nullifier),
-        "ctxField": fr_decimal(erebusid_core::zk::ctx_field(ctx)),
-    }))
+    json(&NullifierOut {
+        nullifier: erebusid_core::poseidon::fr_to_be_hex(nullifier),
+    })
     .map_err(to_js)
 }
