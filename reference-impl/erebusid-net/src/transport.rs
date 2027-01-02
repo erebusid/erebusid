@@ -1,12 +1,13 @@
 //! Pluggable transports (§7.4): "censorship is a routing problem, not a
-//! permission problem". The default transport is plain TCP over Tokio;
-//! an obfs4-style pluggable transport is an **honest integration point**
-//! behind the `obfs4-transport` feature — no fake crypto is compiled in.
+//! permission problem". The default transport is plain TCP over Tokio.
 //!
-//! To a DPI observer, ErebusID traffic under a deployed obfs4 transport is
-//! indistinguishable from ordinary TLS to a popular service (§7.4); until
-//! that deployment, the skeleton below fails closed with a `Network` error
-//! rather than pretending to obfuscate.
+//! Scope discipline: this module ships ONLY transports that fully work. An
+//! obfs4-style pluggable transport (§7.4) is a substantial piece of
+//! cryptography — NTor handshake, Elligator 2, CBC-HMAC framing — and until
+//! a complete, reviewed implementation exists, it is deliberately ABSENT
+//! instead of stubbed: a type that always returns `Network` would be a
+//! placeholder masquerading as a feature. The [`ErebusTransport`] trait is
+//! the seam such a transport plugs into when it is built.
 
 use erebusid_core::error::{ErebusIdError, Result};
 use std::net::IpAddr;
@@ -64,55 +65,6 @@ impl ErebusTransport for TokioTcpTransport {
                 "tcp dial {addr}: timed out after {}s",
                 self.dial_timeout.as_secs()
             ))),
-        }
-    }
-}
-
-#[cfg(feature = "obfs4-transport")]
-pub mod obfs4 {
-    //! obfs4-style pluggable transport skeleton (§7.4).
-    //!
-    //! **Honest integration point — TODO(obfs4):** wire in a real obfs4
-    //! client/server (the `obfsvpn`/`lyrebird` line of work). The pieces an
-    //! implementation must supply:
-    //!
-    //! 1. the obfs4 handshake (NTor-based, Elligator 2 encoding);
-    //! 2. the packet framing/CBC-HMAC layer over arbitrary byte streams;
-    //! 3. bridge parameter distribution (out of band, per §7.4 "domain
-    //!    fronting and pluggable transports").
-    //!
-    //! Nothing here is simulated: every operation returns
-    //! `ErebusIdError::Network` until a real implementation is linked. No
-    //! fake crypto is compiled in, in any configuration.
-
-    use super::{ErebusIdError, Result};
-
-    /// obfs4 transport integration point.
-    pub struct Obfs4Transport {
-        /// Bridge parameters (node id, public key, iat mode) — opaque until
-        /// the real implementation lands.
-        pub bridge_params: Option<String>,
-    }
-
-    impl crate::transport::ErebusTransport for Obfs4Transport {
-        fn name(&self) -> &'static str {
-            "obfs4"
-        }
-
-        async fn listen(&self, _addr: &std::net::SocketAddr) -> Result<()> {
-            Err(ErebusIdError::Network(
-                "obfs4 transport: integration point — server side not implemented \
-                 (TODO(obfs4), §7.4)"
-                    .to_string(),
-            ))
-        }
-
-        async fn dial(&self, _addr: &std::net::SocketAddr) -> Result<()> {
-            Err(ErebusIdError::Network(
-                "obfs4 transport: integration point — client side not implemented \
-                 (TODO(obfs4), §7.4)"
-                    .to_string(),
-            ))
         }
     }
 }

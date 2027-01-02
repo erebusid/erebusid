@@ -5,6 +5,7 @@ members = [
     "erebusid-net",
     "erebusid-cli",
     "erebusid-sdk",
+    "erebusid-gui",
 ]
 
 [workspace.package]

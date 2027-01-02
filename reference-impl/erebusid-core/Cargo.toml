@@ -61,8 +61,8 @@ v2-pq = ["dep:ml-dsa", "ml-kem"]
 # v2 signature/key material.
 v3-pq = ["dep:slh-dsa", "dep:rand_core_010", "v2-pq"]
 # Hardware-wallet protocol encoders + device I/O injection points (§11.1):
-# Ledger APDU framing, Trezor Bridge skeleton. Off by default; no device
-# driver is bundled — the platform host provides the transport.
+# complete Ledger APDU framing and response parsing. Off by default; no
+# device driver is bundled — the platform host provides the transport.
 hw = []
 
 # §3.2/§10.3 — the published ML-KEM-768 implementation (`pqc_kyber` 0.2 =

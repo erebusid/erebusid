@@ -1,0 +1,42 @@
+[package]
+name = "erebusid-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "ErebusID desktop GUI — the exact same commands as the CLI, guided for non-technical users"
+
+# Tauri v2 — the web layer is static HTML/CSS/JS served from `ui/` (no Node
+# build step, no CDN, no telemetry). The backend reuses the `erebusid-cli`
+# LIBRARY in-process: the GUI can never drift from the CLI's behaviour.
+[dependencies]
+erebusid-cli = { path = "../erebusid-cli" }
+erebusid-core = { path = "../erebusid-core" }
+tauri = { version = "2", features = [] }
+# Native open/save dialogs (file pickers for message files, request bundles,
+# graphs, and saving result reports). Real dialogs on every platform; the
+# app never reads a file the user did not explicitly choose in the dialog.
+tauri-plugin-dialog = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+zeroize = { workspace = true }
+# SHA-256 fingerprints of every result (the same digest family the release
+# SHA256SUMS uses), computed in Rust over the canonical result JSON.
+sha2 = "0.10"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+default = ["net"]
+# The GUI ships the REAL network commands by default: `net peering`, `net
+# publish`, `net fetch`, … (the libp2p stack of `erebusid-net`). The window
+# therefore exposes the full protocol surface, not a reduced client.
+net = ["erebusid-cli/net"]
+# Forward the CLI's hardware-wallet encoders (Ledger APDU). Off by default:
+# a Ledger needs the platform transport (HID/USB) the packaged webview does
+# not provide; operators use the CLI binary for `hw` workflows.
+hw = ["erebusid-cli/hw"]
+# Forward the ML-KEM hybrid envelope feature for advanced local use.
+ml-kem = ["erebusid-cli/ml-kem"]

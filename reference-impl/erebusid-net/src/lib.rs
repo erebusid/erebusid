@@ -7,7 +7,7 @@
 //! | [`dht`]       | attestation DHT — `pk → attestation records` (§7.2)               |
 //! | [`gossip`]    | registry-root topics, cover traffic, anti-entropy (§7.3/§10.2)    |
 //! | [`registry`]  | append-only per-context nullifier registries (§7.3)               |
-//! | [`transport`] | pluggable transports: TCP default, obfs4 skeleton (§7.4)          |
+//! | [`transport`] | pluggable transports: the trait seam + the working TCP default (§7.4) |
 //! | [`seed`]      | community-maintained seed nodes (§7.2)                            |
 //! | [`node`]      | swarm builder + run loop (kad + gossipsub + identify)             |
 //!

@@ -40,9 +40,6 @@ thiserror = { workspace = true }
 
 [features]
 default = []
-# Pluggable obfs4-style transport skeleton (§7.4). The feature only wires an
-# honest integration point — no fake crypto is compiled in either way.
-obfs4-transport = []
 
 [dev-dependencies]
 # Property-based reconciliation invariants (audit preparation, blocker 3).

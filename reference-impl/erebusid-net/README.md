@@ -12,7 +12,7 @@ exit code 3).
 | `dht`         | §7.2 | attestation DHT record format, `pk → records`, signature validation **before** acceptance |
 | `gossip`      | §7.3, §10.2 | registry-root topics, 1024-byte padded frames, constant-rate cover traffic, anti-entropy state |
 | `registry`    | §7.3 | append-only per-context nullifier registries over the core Merkle accumulator, `root()/root_seq()`, equivocation detection → `SlashableOffense` |
-| `transport`   | §7.4 | `ErebusTransport` trait, `TokioTcpTransport` default, honest obfs4 skeleton behind `obfs4-transport` |
+| `transport`   | §7.4 | `ErebusTransport` trait, `TokioTcpTransport` default. Pluggable transports that are not yet fully implemented (obfs4, §7.4) are deliberately absent — never stubbed |
 | `seed`        | §7.2 | community-maintained `SEED_NODES` (documented placeholders) |
 | `node`        | §7.2–§7.4 | swarm builder (kad + gossipsub + identify), run loop, Ctrl-C |
 
@@ -31,11 +31,11 @@ Implemented:
   deterministic snapshot replay.
 * TCP transport with dial timeout; graceful Ctrl-C shutdown.
 
-TODO (honest integration points, never faked):
+TODO (next steps — the crate ships only fully working code, so these are
+absent rather than stubbed):
 
-* `obfs4-transport` feature — handshake/framing skeleton only; every
-  operation returns `Network` until a real obfs4 line of work is wired in
-  (§7.4). No fake crypto in any configuration.
+* Pluggable obfs4 transport (§7.4) — to be added as one complete,
+  reviewed implementation; there is no skeleton in the meantime.
 * Full anti-entropy set-difference sync (constant-rate root announcements
   already heal the common case, §7.4).
 * DNS transport wiring — seed placeholders use `/dns4/…`; dial failures to

@@ -116,7 +116,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Full suite (golden vectors + fuzz + property + live network)
-        run: cargo test --workspace --all-features --locked
+        run: cargo test --workspace --exclude erebusid-gui --all-features --locked
 
   build:
     name: "Build ${{ matrix.target }}"
@@ -178,9 +178,11 @@ jobs:
           fi
       - name: Native test suite (skipped for cross-built targets)
         if: matrix.native-test
-        run: cargo test --workspace --all-features --locked --target "$TARGET"
+        run: cargo test --workspace --exclude erebusid-gui --all-features --locked --target "$TARGET"
       - name: Build release
-        run: cargo build --release --target "$TARGET" --locked
+        # erebusid-gui (Tauri) is excluded: CLI bundles must not depend on
+        # webkit2gtk, and desktop GUI bundling is a dedicated future step.
+        run: cargo build --release --workspace --exclude erebusid-gui --target "$TARGET" --locked
       - name: Package (tar.gz)
         if: matrix.ext == 'tar.gz'
         run: |

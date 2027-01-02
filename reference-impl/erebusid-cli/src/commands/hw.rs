@@ -1,4 +1,5 @@
-//! `hw` — §11.1 hardware wallets: Ledger / Trezor via standard APIs.
+//! `hw` — §11.1 hardware wallets: the Ledger via standard APIs (the only
+//! vendor integration this reference implementation ships, end to end).
 //!
 //! **Cold storage of master keys only.** The master key never leaves the
 //! device; the messages sent over the wire are the SAME canonical,

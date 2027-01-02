@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:" />
+  <title>ErebusID — Sovereign Identity</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Sidebar: command navigation, playbooks, history, privacy footer -->
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <div class="brand-name">ErebusID</div>
+          <div class="brand-sub" id="version">loading…</div>
+        </div>
+      </div>
+
+      <button id="palette-open" class="palette-trigger" title="Command palette (Ctrl+K)">
+        <span class="palette-label" id="palette-label">Search commands…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+
+      <nav id="nav" aria-label="Commands">
+        <button class="nav-item" data-home="1">Home</button>
+        <!-- Playbooks, command tree and history injected here by app.js -->
+      </nav>
+
+      <div id="history-wrap" class="nav-group" hidden>
+        <summary>Recent</summary>
+        <div id="history"></div>
+      </div>
+
+      <div class="sidebar-foot">
+        <button class="ghost small" id="about-btn">About &amp; exit codes</button>
+        <p class="privacy" id="privacy-foot">No telemetry. No network except an explicit <code>net</code> command.<br />Everything runs on your machine.</p>
+      </div>
+    </aside>
+
+    <!-- Main area -->
+    <main id="main">
+      <div id="globalbar">
+        <div class="keyfile-zone">
+          <label for="keyfile" id="keyfile-label">Master key file <span class="hint" id="keyfile-hint">— path only; the key itself never leaves your machine (§10.4)</span></label>
+          <div class="keyfile-row">
+            <input id="keyfile" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. ~/.erebusid/master.key  (optional: EREBUSID_KEY environment variable)" />
+            <button id="keyfile-pick" class="mini" title="Pick the master-key file in a native dialog">…</button>
+            <span id="keyfile-status" class="status-chip pending" title="Master key file status">unchecked</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <select id="lang" title="Interface language / Langue de l'interface">
+            <option value="en">EN</option>
+            <option value="fr">FR</option>
+          </select>
+          <button class="ghost small" id="theme-btn" title="Toggle dark / light">☾ Dark</button>
+        </div>
+      </div>
+
+      <section id="panel">
+        <!-- Home view, playbook view or command form, injected here -->
+      </section>
+    </main>
+  </div>
+
+  <!-- Drop overlay (shown while a file is dragged into the window) -->
+  <div id="drop-overlay" hidden>
+    <div class="drop-box" id="drop-box">Drop the file here</div>
+  </div>
+
+  <!-- Command palette overlay -->
+  <div id="palette" class="palette-overlay" hidden>
+    <div class="palette-box" role="dialog" aria-label="Command palette">
+      <input id="palette-input" type="text" placeholder="Type a command: init, keys derive, sign, vouch…"
+             spellcheck="false" autocomplete="off" />
+      <div id="palette-results"></div>
+      <div class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+        <span><kbd>Enter</kbd> open</span>
+        <span><kbd>Esc</kbd> close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chain-target chooser overlay ("use this value in another command") -->
+  <div id="chooser" class="palette-overlay" hidden>
+    <div class="palette-box chooser-box" role="dialog" aria-label="Choose a destination field">
+      <div id="chooser-value" class="chooser-value"></div>
+      <input id="chooser-input" type="text" placeholder="Filter commands and fields…"
+             spellcheck="false" autocomplete="off" />
+      <div id="chooser-results" class="chooser-results"></div>
+      <div class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+        <span><kbd>Enter</kbd> select</span>
+        <span><kbd>Esc</kbd> close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toasts" aria-live="polite"></div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>

@@ -90,8 +90,8 @@ pub use governance::{
 };
 #[cfg(feature = "hw")]
 pub use hw::{
-    HardwareWallet, LedgerTransport, TrezorBridgeClient, LEDGER_CLA, LEDGER_INS_GET_PUBLIC_KEY,
-    LEDGER_INS_SIGN, LEDGER_SW_OK, TREZOR_BRIDGE_URL,
+    HardwareWallet, LedgerTransport, LEDGER_CLA, LEDGER_INS_GET_PUBLIC_KEY, LEDGER_INS_SIGN,
+    LEDGER_SW_OK,
 };
 pub use keys::{
     civil_age_gate, civil_date_from_days, civil_days_from_date, context_key, enroll,

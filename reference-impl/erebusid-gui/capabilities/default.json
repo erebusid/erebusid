@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Permissions de la fenêtre principale ErebusID : rendu statique local, commandes applicatives internes, et dialogs natifs (ouverture/enregistrement de fichiers choisis explicitement par l'utilisateur)",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:default"]
+}

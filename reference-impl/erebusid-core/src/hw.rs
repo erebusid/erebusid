@@ -17,10 +17,13 @@
 //!   the OS, ledgerctl, browser WebHID, …). This crate implements only the
 //!   protocol encoders (APDU framing) and the injection point; there is no
 //!   hidapi dependency and no fake signer.
-//! * [`TrezorBridgeClient`] is an honest skeleton of the Trezor Bridge
-//!   HTTP API (POST `http://127.0.0.1:21324/enumerate`, then
-//!   `acquire`/`call` with raw protobuf bytes). Every operation returns an
-//!   explicit TODO error — no fake responses, no invented transport.
+//! * **Ledger only, and fully.** Every Ledger operation shipped here
+//!   performs real work: exact APDU framing, response parsing with strict
+//!   status-word/length checks, and the [`HardwareWallet`] contract used by
+//!   the CLI. Other vendors (e.g. Trezor) are deliberately ABSENT rather
+//!   than stubbed: a half-working integration that always errors would be
+//!   a placeholder masquerading as a feature. Trezor support will be added
+//!   as one complete, tested implementation — never as a skeleton.
 
 use crate::error::{ErebusIdError, Result};
 
@@ -246,87 +249,6 @@ impl HardwareWallet for LedgerTransport {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Trezor Bridge — honest skeleton (§11.1)
-// ---------------------------------------------------------------------------
-
-/// The Trezor Bridge local endpoint (§11.1 "via standard APIs").
-pub const TREZOR_BRIDGE_URL: &str = "http://127.0.0.1:21324";
-
-/// An honest **skeleton** of the Trezor Bridge HTTP API client:
-/// `POST {bridge}/enumerate` → device list; `POST {bridge}/acquire/{device}`
-/// → session; `POST {bridge}/call` with **raw protobuf bytes** (opaque to
-/// this encoder) → response bytes; `POST {bridge}/release/{session}`.
-///
-/// **TODO — integration point.** No HTTP client is wired in and no response
-/// is ever fabricated: every operation returns
-/// [`ErebusIdError::Internal`] explaining the exact endpoint sequence the
-/// platform host must implement. The protobuf payload for Ed25519 signing
-/// (messages `Ping`, `PublicKey`, `SignMessage` of the Trezor protocol) is
-/// intentionally left opaque — inventing a serializer here would fake
-/// interoperability.
-#[derive(Debug, Clone)]
-pub struct TrezorBridgeClient {
-    /// Bridge base URL (default [`TREZOR_BRIDGE_URL`]).
-    pub bridge_url: String,
-    /// The acquired session id, once `acquire` has been implemented.
-    pub session: Option<String>,
-}
-
-impl TrezorBridgeClient {
-    pub fn new() -> TrezorBridgeClient {
-        TrezorBridgeClient {
-            bridge_url: TREZOR_BRIDGE_URL.to_string(),
-            session: None,
-        }
-    }
-
-    /// `POST {bridge_url}/enumerate` — the first step of the Bridge API.
-    pub fn enumerate_endpoint(&self) -> String {
-        format!("{}/enumerate", self.bridge_url)
-    }
-
-    /// `POST {bridge_url}/acquire/{device}` — exclusive session acquisition.
-    pub fn acquire_endpoint(&self, device: &str) -> String {
-        format!("{}/acquire/{device}", self.bridge_url)
-    }
-
-    /// `POST {bridge_url}/call` — raw protobuf request/response exchange.
-    pub fn call_endpoint(&self) -> String {
-        format!("{}/call", self.bridge_url)
-    }
-}
-
-impl Default for TrezorBridgeClient {
-    fn default() -> Self {
-        TrezorBridgeClient::new()
-    }
-}
-
-impl HardwareWallet for TrezorBridgeClient {
-    /// TODO: enumerate → acquire → call (`PublicKey` protobuf). Fails
-    /// closed — no fake device responses.
-    fn get_public_key(&mut self, _path: &[u32]) -> Result<[u8; 32]> {
-        Err(ErebusIdError::Internal(format!(
-            "trezor: unimplemented integration point (TODO): POST {} then {} then {} with raw \
-             protobuf bytes; the platform host must provide the HTTP transport (§11.1)",
-            self.enumerate_endpoint(),
-            self.acquire_endpoint("<device>"),
-            self.call_endpoint()
-        )))
-    }
-
-    /// TODO: acquire → call (`SignMessage` protobuf). Fails closed.
-    fn sign_ed25519(&mut self, _path: &[u32], _msg: &[u8]) -> Result<[u8; 64]> {
-        Err(ErebusIdError::Internal(format!(
-            "trezor: unimplemented integration point (TODO): acquire a session ({}) then POST {} \
-             with the raw SignMessage protobuf; no fake responses are produced (§11.1)",
-            self.acquire_endpoint("<device>"),
-            self.call_endpoint()
-        )))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -447,27 +369,4 @@ mod tests {
         ));
     }
 
-    /// The Trezor Bridge skeleton is honest: it documents the endpoint
-    /// sequence and never fabricates a device response.
-    #[test]
-    fn trezor_bridge_skeleton_fails_closed() {
-        let mut client = TrezorBridgeClient::new();
-        assert_eq!(
-            client.enumerate_endpoint(),
-            "http://127.0.0.1:21324/enumerate"
-        );
-        assert_eq!(
-            client.acquire_endpoint("dev1"),
-            "http://127.0.0.1:21324/acquire/dev1"
-        );
-        assert_eq!(client.call_endpoint(), "http://127.0.0.1:21324/call");
-        assert!(matches!(
-            HardwareWallet::get_public_key(&mut client, &[44, 501, 0, 0, 0]),
-            Err(ErebusIdError::Internal(_))
-        ));
-        assert!(matches!(
-            HardwareWallet::sign_ed25519(&mut client, &[44, 501, 0, 0, 0], b"x"),
-            Err(ErebusIdError::Internal(_))
-        ));
-    }
 }

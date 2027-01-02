@@ -26,8 +26,9 @@ zeroize = { workspace = true }
 [features]
 default = []
 net = ["dep:erebusid-net"]
-# §11.1 — hardware-wallet protocol encoders (Ledger APDU / Trezor Bridge
-# skeleton). Passthrough of the core feature; no device driver is bundled.
+# §11.1 — hardware-wallet protocol encoders (Ledger APDU framing + device
+# I/O injection point). Passthrough of the core feature; no device driver
+# is bundled.
 hw = ["erebusid-core/hw"]
 # §3.2/§10.3 — ML-KEM-768 hybrid envelope (passthrough of the core feature).
 ml-kem = ["erebusid-core/ml-kem"]
